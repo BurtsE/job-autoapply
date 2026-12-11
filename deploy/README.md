@@ -10,29 +10,21 @@ One-time setup (as root):
    `profile.yaml`, `cv.md`, `answers.md`, `projects.md` (optional: longer project descriptions), `form_answers.yaml`,
    `secrets.env`.
    `chown -R jobs:jobs /opt/job-autoapply` and `chmod 600 /opt/job-autoapply/data/secrets.env`.
-   In `profile.yaml`, a location can have the optional key `priority: true`: its jobs are prepared and handed over
-   first, whatever their score. Example: `- {country: Spain, aliases: [Madrid], priority: true}`.
-   The optional top-level key `min_company_employees: 150` rejects jobs of companies with fewer employees (or of
-   unknown size); without it there is no size check.
+   Start from the files in `examples/`; the comments in `examples/profile.yaml` explain each key.
 3. As user `jobs`: install uv and the Claude Code CLI, then in `/opt/job-autoapply` run
    `uv sync --frozen` and `uv run playwright install chromium`.
    As root: `/opt/job-autoapply/.venv/bin/playwright install-deps chromium` (system libraries;
    root has no `uv`).
-4. `tectonic` (the LaTeX compiler for the CV PDF) is already installed on the production server.
-   On a new server install it: download the static binary of the
+4. Optional: `tectonic`, the LaTeX compiler for the CV PDF. To install it, download the static binary of the
    latest release from https://github.com/tectonic-typesetting/tectonic/releases to
    `/usr/local/bin/tectonic` and `chmod +x` it. Copy the CV template folder (`main.tex`,
    `resume.cls`, `pin.png`) to `/opt/job-autoapply/data/cv_latex`. Without tectonic the
    tool falls back to the Chromium PDF. The first run downloads LaTeX packages, so the
    server needs internet access for it.
-5. `secrets.env` must hold `CLAUDE_CODE_OAUTH_TOKEN` (from `claude setup-token`),
-   `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`,
-   and must not hold `ANTHROPIC_API_KEY`. To let Greenhouse's e-mail code step pass, add `GMAIL_IMAP_USER`
-   (the Gmail address) and `GMAIL_APP_PASSWORD` (a Google app password; IMAP must be on). Without them such jobs
-   fail with "e-mail code needed" and wait for a retry. `EMAIL_CODE_TIMEOUT_SECONDS` (default 180) is optional.
-   Personal settings go to the same file, so the unit files stay generic: `SUBMIT_MODE` (`dry_run` by default; `auto`
-   sends for real within the limits), `AUTO_SUBMIT_SOURCES`, `MAIL_SUMMARY_LANGUAGE` (default English) and the
-   `PHONE_ASSIST_*` settings below.
+5. Create `secrets.env` from `deploy/secrets.env.example`; the template marks what is required. Personal settings
+   (`SUBMIT_MODE`, `AUTO_SUBMIT_SOURCES`, ...) go to the same file, so the unit files stay generic. For the e-mail
+   code step of Greenhouse, IMAP must be on in the Gmail account; without the `GMAIL_*` values such jobs fail with
+   "e-mail code needed" and wait for a retry. `EMAIL_CODE_TIMEOUT_SECONDS` (default 180) is optional.
 6. Copy `job-autoapply.service` and `job-autoapply.timer` to `/etc/systemd/system/`,
    then `systemctl daemon-reload && systemctl enable --now job-autoapply.timer`.
 
@@ -64,9 +56,10 @@ Notes: Factorial has no list API, so the career site page is read and each new j
 more request; Breezy HR works the same way. Manatal reads at most `MANATAL_MAX_PAGES_PER_BOARD` (default 1) pages of 100 jobs of a
 board and waits `MANATAL_REQUEST_PAUSE_SECONDS` (default 1) before each request: the site blocks an address that sends
 about a hundred requests in a minute. A Pinpoint account can switch on a captcha for its forms; such a form goes to the manual queue after the click.
-The server sends only the sources in `AUTO_SUBMIT_SOURCES`. Turn a source on after a dry fill of one of its live forms
-looks right. For a dry fill the source must be in `AUTO_SUBMIT_SOURCES` for that one command (`submit --mode dry_run`):
-for any other source the command hands the job over and opens no form.
+The server prepares, fills and sends only the sources in `AUTO_SUBMIT_SOURCES`. Turn a source on while
+`SUBMIT_MODE=dry_run`: add it to the list, and the next run prepares and fills its forms but sends nothing. Switch to
+`auto` when the fills look right. Do not run `submit` with a shorter list: every prepared job of a source that is
+not on it is handed over to you.
 
 ## Assisted apply from the laptop (Ashby, Lever, Workable)
 

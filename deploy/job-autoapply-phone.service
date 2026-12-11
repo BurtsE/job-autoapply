@@ -19,7 +19,7 @@ Environment=PATH=/home/jobs/.local/bin:/usr/local/bin:/usr/bin:/bin
 # Run the installed venv directly: "uv run" would also install the dev tools on every start.
 ExecStart=/opt/job-autoapply/.venv/bin/python -m job_autoapply phone-server
 Restart=on-failure
-# The server also runs the VPN: only this service may be killed if memory runs out.
+# The server may run other services: only this service may be killed if memory runs out.
 MemoryMax=600M
 MemorySwapMax=1G
 

@@ -2,25 +2,110 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Job search that runs by itself on a schedule. The tool finds jobs abroad, filters
-them, scores each one against your resume with an LLM, tailors the CV, writes a
-cover letter and fills the application form of supported ATS platforms
-(Greenhouse, Ashby, Lever). It sends a report to Telegram after every run.
+A job search that runs by itself every night on a small server. It finds jobs that match your profile, scores
+each one against your CV with an LLM, writes a CV and a cover letter for the best ones, and fills their application
+forms. Simple forms it sends by itself, within strict limits. Forms with a captcha it prepares for you: a Chrome
+extension fills them on your laptop, and you solve the captcha and press Submit. After every run you get a short
+report in Telegram.
 
-The first runs fill forms in dry-run mode: nothing is sent. Auto-send starts only
-after you set it, and it keeps daily and per-company limits. Jobs it cannot send
-(unknown form, captcha, a question without a saved answer) wait in the manual
-queue of the report.
+## Rules the tool always follows
 
-Details and decisions: `.agents/job-autoapply_impl_guide.md`. Server setup:
-`deploy/README.md`.
+- **No captcha solving.** The tool never solves or bypasses a captcha. A form with a captcha goes to you.
+- **No invented facts.** The tailored CV, the letter and the form answers use only facts from your files. A second
+  check compares them with your files and rejects any new company, number, skill or date.
+- **Dry run first.** By default the tool fills forms but sends nothing. You switch on real sending yourself.
+- **Limits.** At most 10 applications a day, at most one per company in 30 days, and only jobs above a score
+  threshold. All three are settings.
+- **No LinkedIn automation.** LinkedIn is read only as a job source through public search pages; the tool never logs
+  in and never sends messages there.
+- **Your data stays private.** Your CV, answers, profile, secrets and the job database live in `data/`, which is
+  git-ignored.
 
-Run the pipeline with `scripts/run.sh`; it loads `data/secrets.env` first.
+## How it works
+
+Three schedules run on the server (systemd timers, times in UTC):
+
+| When | What |
+|---|---|
+| 01:00 | **Board discovery.** Finds new company job boards in recent Hacker News comments that link a Greenhouse or Teamtailor board, and in the Common Crawl index. No LLM. |
+| 02:00 | **Night run.** The main pipeline below. It starts up to 30 minutes later, at a random time. After 90 minutes it starts no new LLM calls and no new forms; systemd stops it after 2 hours. |
+| every 30 min | **Mail watch.** Reads new Gmail mail and tells you in Telegram when a real person from the hiring side writes to you. Job board noise and rejections stay quiet. |
+
+The night run:
+
+1. **Collect.** Reads new jobs from company job boards and from aggregators (see "Job sources").
+2. **Filter by rules.** Title words, location, salary per location, excluded companies. Rules are cheap, so they run
+   before the LLM.
+3. **Score.** The LLM scores each job from 0 to 100 against your CV and says why. Where you need a visa, it also looks
+   for a clear "no visa sponsorship" sentence and rejects the job. A job below the threshold stops here.
+4. **Check the company size.** The LLM estimates the size of each new company once and remembers it. Companies
+   below your minimum are skipped. An unknown size counts as too small.
+5. **Hand over captcha jobs.** Jobs on Ashby, Lever and Workable always show a captcha. The best of them go to the
+   "Apply by hand" list of the report. With the autofill settings, they also get a CV, a letter and a form plan, and
+   their report line has an autofill link for the Chrome extension.
+6. **Prepare.** For the best jobs of the form systems in `AUTO_SUBMIT_SOURCES`, the LLM tailors the CV (one page) and writes a cover letter. It also plans
+   the answers to every form field: fixed facts come from `form_answers.yaml`, open questions are written from your
+   CV, answers and projects. Each text passes the fact check.
+7. **Submit.** A headless Chromium fills the prepared forms. In `dry_run` mode it stops before the last click; in
+   `auto` mode it sends them. A question without an answer, a captcha or an unknown form moves the job to you.
+8. **Report.** One Telegram message: what was sent, what waits for you (with autofill links), what failed and why,
+   and totals. A zip with the CVs, letters and form answers of the run follows as a reply.
+
+Locations marked as `priority` in the profile go first in steps 5 and 6, before jobs with a higher score elsewhere.
+
+### Job sources
+
+- **Company job boards:** Greenhouse, Ashby, Lever, Workable, Teamtailor, Factorial, Manatal, Pinpoint and Breezy HR.
+  Boards come from your profile, from board discovery and from aggregator jobs that lead to a company board.
+- **Aggregators:** Arbeitnow (no key), Adzuna (free key, personal use only) and the public search pages of Indeed,
+  Glassdoor, LinkedIn and HelloWork (through the `python-jobspy` library). Adzuna searches only the profile
+  locations with a `country_code`. The search pages work only for `nl`, `de`, `es`, `fr` and `gb` (HelloWork: `fr`).
+
+### Which forms the server fills
+
+| Form system | What happens |
+|---|---|
+| Greenhouse, Teamtailor, Breezy HR, Manatal | Prepared and filled by the server when listed in `AUTO_SUBMIT_SOURCES`, and sent in `auto` mode. Greenhouse also needs the Gmail settings for its e-mail code. |
+| Ashby, Lever, Workable | Always a captcha. Prepared for the Chrome extension; you solve the captcha and press Submit. |
+| Factorial, Pinpoint | The same, but not tested on live forms yet. Until you list them, their jobs wait. |
+
+Switch on a new form system while `SUBMIT_MODE=dry_run`: add it to `AUTO_SUBMIT_SOURCES`, and the next run prepares
+and fills its forms but sends nothing. Check the screenshots and answers in the report zip before you switch to `auto`.
+
+## What you need
+
+| What | Why | Required |
+|---|---|---|
+| A Linux server with systemd that is always on | Runs the timers. 1 CPU, 1 GB of RAM with some swap and a few GB of free disk are enough: every service has a memory limit, and only one browser page is open at a time. | yes |
+| A Claude subscription (Pro or Max) and the Claude Code CLI | All LLM calls go through the `claude` CLI with your subscription token, so there is no cost per call. The calls share the subscription limits with your own Claude use: a run that starts after heavy use of the same account scores nothing. | yes |
+| A Telegram bot | Reports and notifications. Create a bot with @BotFather, send `/start` to it, then run `scripts/telegram_chat_id.sh` to find your chat id. | yes |
+| A Gmail account with IMAP and an app password | The e-mail code step of Greenhouse forms and the mail watch. Without it, such forms wait and the mail watch does not run. | no |
+| An Adzuna app id and key | One more job source (free at developer.adzuna.com). | no |
+| A public HTTPS address for the server | The Chrome extension gets its form answers from the server through it. A Cloudflare tunnel or a reverse proxy works. | for captcha forms |
+| Chrome on your laptop | Runs the autofill extension. | for captcha forms |
+| `tectonic` and a LaTeX CV template | Prints the CV PDF in a LaTeX layout. The template must be a `main.tex` built with the `rSection` and `rSubsection` environments of the "Medium Length Professional CV" template from LaTeXTemplates.com. Without them, or with another template, the CV is printed from Markdown with Chromium. | no |
+
+## Your files
+
+All personal input lives in `data/`. `examples/` has a full set for a fictional person: copy it and change every file.
+
+| File | What it holds |
+|---|---|
+| `profile.yaml` | What you look for: roles, title words and stop words, locations with minimum salary, visa needs and priority, the minimum company size, excluded companies, companies to watch. |
+| `cv.md` | Your CV in Markdown. The source of all facts. |
+| `answers.md` | Your answers to common application questions, in your own words. |
+| `projects.md` | Longer descriptions of your projects (optional). The letter and the open form answers take details from it. |
+| `form_answers.yaml` | Fixed form facts: name, e-mail, phone, links, city, notice period, visa needs, language levels, and so on. |
+| `secrets.env` | Tokens and personal settings. Start from `deploy/secrets.env.example`. |
+| `cv_latex/` | Your LaTeX CV template with `main.tex` (optional). |
+
+The more facts `answers.md`, `projects.md` and `form_answers.yaml` hold, the fewer jobs wait for you: the tool sends a
+form only when it can answer every required question from your files.
 
 ## Getting started
 
-Requirements: Python 3.11+, [uv](https://docs.astral.sh/uv/), and the `claude` CLI
-logged in with a subscription token (`claude setup-token`).
+Try it on your own computer first. It needs Linux or macOS, Python 3.11+, [uv](https://docs.astral.sh/uv/) and the
+`claude` CLI.
 
 1. Install the dependencies and the browser:
 
@@ -29,24 +114,69 @@ logged in with a subscription token (`claude setup-token`).
    uv run playwright install chromium
    ```
 
-2. Copy the example inputs and edit them. They describe a fictional person, so
-   replace every file with your own data:
+2. Copy the example inputs and replace them with your own data:
 
    ```
    mkdir data && cp examples/* data/
    ```
 
-3. Create `data/secrets.env` from `deploy/secrets.env.example` and fill in the values.
-4. Run `scripts/run.sh`.
+3. Run `claude setup-token` and put the token into `data/secrets.env`, which you create from
+   `deploy/secrets.env.example`. Add the Telegram bot token and chat id.
+4. Run `scripts/run.sh`. The first run collects jobs, so it takes a while. Check the report in Telegram and the files
+   in `data/applications/`.
 
-`SUBMIT_MODE=dry_run` is the default. The first runs fill forms but send nothing.
-Set `SUBMIT_MODE=auto` only when you trust the result.
+`SUBMIT_MODE=dry_run` is the default: the forms of the systems in `AUTO_SUBMIT_SOURCES` are filled but not sent. Keep
+that list for the dry runs: a system that is not on it gets no CV, no letter and no form. Read the CVs, letters and
+form answers of a few runs. Then change only `SUBMIT_MODE` to `auto`.
 
-Server setup: `deploy/README.md`.
+Then move it to a server: `deploy/README.md` has the steps for the user, the folders, the systemd units, the
+extension and the tunnel.
 
-### Your data stays private
+## Main settings
 
-`data/` is git-ignored. Your CV, answers, profile, secrets and the job database
-never go to git.
+Set them in `data/secrets.env`. Durations are in seconds. The full list with defaults is in
+`job_autoapply/settings.py`.
 
-The tool never solves or bypasses captchas. Forms with a captcha are handed to you.
+| Setting | Default | Meaning |
+|---|---|---|
+| `SUBMIT_MODE` | `dry_run` | `auto` sends forms for real, within the limits. |
+| `AUTO_SUBMIT_SOURCES` | empty | Form systems the server prepares and fills, and sends in `auto` mode; comma-separated, for example `greenhouse,teamtailor`. |
+| `SCORE_THRESHOLD` | 50 | The lowest score that gets a CV and a letter. |
+| `MAX_APPLICATIONS_PER_DAY` | 10 | Sent applications per day. |
+| `COMPANY_COOLDOWN_DAYS` | 30 | Days between two applications to one company. |
+| `MAX_SCORES_PER_RUN` | 100 | Jobs scored per run. |
+| `MAX_PREPARES_PER_RUN` | 10 | Jobs prepared (CV, letter, form) per run. |
+| `MAX_HAND_OVERS_PER_RUN` | 5 | Captcha jobs prepared for you per run. |
+| `CLAUDE_MODEL` | `opus` | Writes the CV, the letter and the form answers; estimates the company size. |
+| `CLAUDE_SCORE_MODEL` | `haiku` | Scores the jobs. |
+| `CLAUDE_MAIL_MODEL` | `sonnet` | Sorts the mail. |
+| `MAIL_SUMMARY_LANGUAGE` | English | The language of the one-line mail summary in Telegram. |
+| `PHONE_ASSIST_BASE_URL`, `PHONE_ASSIST_SECRET` | empty | The public address of the server and the key that signs the autofill links. Both are needed for the extension. |
+
+Each LLM call uses your subscription limits, so raise the per-run limits slowly.
+
+## Commands
+
+Run them with `uv run python -m job_autoapply <command>`. Load the settings first: `set -a; . data/secrets.env; set +a`.
+On the server, run them as the service user.
+
+| Command | What it does |
+|---|---|
+| `run` | The night run. `scripts/run.sh` runs it with `data/secrets.env`. |
+| `stats` | Sent totals, counts per status and the list of sent applications. |
+| `submit` | Only the submit step for the prepared jobs, for example `submit --mode dry_run`. |
+| `discover-boards` | Board discovery. |
+| `add-boards`, `add-teamtailor-boards` | Add company boards from a list of names (`deploy/seed_boards/`). |
+| `check-mail` | One mail check. |
+| `phone-server` | The small web server that gives form answers to the extension. |
+| `build-extension` | Builds the Chrome extension for your server address. |
+| `assist`, `import-applications` | The older way to send captcha forms from the laptop (`scripts/assist.sh`). |
+
+## More
+
+- Server setup, the extension and the tunnel: `deploy/README.md`.
+- How each part works and why: `.agents/job-autoapply_impl_guide.md`.
+- Tests: `uv run pytest -q`. They use saved pages and fakes and need no network, except the browser tests, which
+  need the Playwright Chromium.
+
+Respect the terms of each site. Keep the limits low: each application goes to a real person.

@@ -52,7 +52,7 @@ def test_prompt_asks_for_a_one_page_cv_with_no_more_bullets_than_the_source(make
 
 
 def test_letter_prompt_asks_for_equal_space_for_the_two_recent_employers_and_uses_the_project_details(make_fake_llm):
-    """Checks the letter balance: the relevant company and the well-known one, with facts from the project details."""
+    """Checks the letter balance: the two most recent employers, with facts from the project details."""
     # given
     job = models.Job(
         source=models.SourceKind.GREENHOUSE,

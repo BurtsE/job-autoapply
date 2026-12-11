@@ -16,7 +16,7 @@ Environment=PYTHONUNBUFFERED=1
 Environment=MALLOC_ARENA_MAX=2
 Environment=PATH=/home/jobs/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=/opt/job-autoapply/.venv/bin/python -m job_autoapply check-mail
-# The server also runs the VPN: only this job may be killed if memory runs out.
+# The server may run other services: only this job may be killed if memory runs out.
 MemoryMax=400M
 OOMScoreAdjust=500
 # A stalled mail server or model call must not block the next checks.

@@ -30,7 +30,7 @@ Engineer with 5+ years of experience in R&D, 100% remote.
 ### Old University (Master's Degree)
 2015 – 2019 · CS, Computer Science
 
-Completed ShadSchool courses: Go, C#
+Completed Example School courses: Go, C#
 
 ### Other College (Bachelor's Degree)
 2011 – 2015 · Design

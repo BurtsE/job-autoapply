@@ -58,18 +58,19 @@ class _TextExtractor(html.parser.HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.parts: list[str] = []
-        self._skipped_depth = 0
+        # The parser reads style and script text as one block, so these tags never nest
+        self._in_skipped_tag = False
 
     def handle_starttag(self, tag: str, attrs: list) -> None:
         if tag in SKIPPED_TAGS:
-            self._skipped_depth += 1
+            self._in_skipped_tag = True
 
     def handle_endtag(self, tag: str) -> None:
-        if tag in SKIPPED_TAGS and self._skipped_depth > 0:
-            self._skipped_depth -= 1
+        if tag in SKIPPED_TAGS:
+            self._in_skipped_tag = False
 
     def handle_data(self, data: str) -> None:
-        if self._skipped_depth == 0:
+        if not self._in_skipped_tag:
             self.parts.append(data)
 
 

@@ -118,8 +118,8 @@ board does not exist.
 - **Factorial, Manatal, Pinpoint and Breezy HR.** Four more systems whose public form has no account and no captcha
   at load, so the server can send to them without a person. Each has a source kind, a board collector, a link rule
   that turns a job link of the system into a board, and form support. All four are listed in the form sources.
-  Breezy HR and Manatal are in the auto-send list; Factorial and Pinpoint are not yet, until a dry fill on the server
-  looks right.
+  A system joins the auto-send list only after a dry fill of one of its live forms looks right; until then its jobs
+  wait.
   - Factorial: the career site home page is the list (no API), with one item per job, and the location is a key on
     the item. The page has no description, so the job page is fetched, only for a new job that passes the cheap rules
     (same idea as Greenhouse; a known job costs no request). The board slug is the current career host. The old
@@ -523,7 +523,9 @@ Short facts that the sources do not hold (a language level, a degree grade) are 
 
 A statement that the answers are the candidate's own words, with no AI or generated content, is never agreed to: the
 answers are generated. A ticked box with such a statement is dropped in code, not only by the prompt, so a required
-one always sends the job to the person, who decides.
+one always sends the job to the person, who decides. The code check does not depend on word order: a label with an
+AI word and any negation counts. A consent box that only mentions AI with a negation is dropped too; that sends a job
+to the person by mistake, which is safe, while a false statement to an employer is not.
 
 The cover letter may name a country the candidate would move to only when the saved answers name it, so a letter for
 a job in a preferred country can say so and still pass the fact check.
@@ -551,6 +553,9 @@ queue too. A rejected job gets the reason in the run log.
 A company with no answer (the model skipped it, an error, a limit or the run deadline) is not rejected. Its jobs are
 not prepared, handed over or sent in this run, and the company is asked again in the next run. A failed model call stops the
 asking for the rest of the run.
+
+The send step compares the stored size with the minimum itself, not only that a size is stored. The submit and assist
+commands run without the night run's check, so a minimum raised between two runs must still stop a small company.
 
 ## One application per vacancy
 

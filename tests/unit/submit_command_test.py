@@ -357,6 +357,22 @@ def test_prepared_job_of_a_company_without_a_stored_size_is_not_sent_when_the_pr
     assert job_store.job_state(job_key=unchecked_job.key)[0] == models.JobStatus.PREPARED
 
 
+def test_prepared_job_of_a_company_below_a_raised_minimum_is_not_sent(submit, make_opener, add_prepared_job, job_store):
+    """Checks the send step itself: a minimum raised after the night run stops a small company before the next run."""
+    # given
+    small_company_job = add_prepared_job(external_id='1', company='Acme')
+    big_company_job = add_prepared_job(external_id='2', company='Globex')
+    job_store.save_company_size(company='acme', size=models.CompanySize(employees=120, evidence='known'))
+    job_store.save_company_size(company='globex', size=models.CompanySize(employees=300, evidence='known'))
+
+    # when
+    [application] = submit(opener=make_opener(), mode=models.SubmitMode.AUTO, min_company_employees=150)
+
+    # then
+    assert application.job_key == big_company_job.key
+    assert job_store.job_state(job_key=small_company_job.key)[0] == models.JobStatus.PREPARED
+
+
 def test_captcha_after_the_click_is_failed_and_goes_to_the_manual_queue_without_counting_for_limits(
     submit, make_opener, add_prepared_job, job_store
 ):

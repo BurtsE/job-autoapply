@@ -73,11 +73,16 @@ def normalize_company(name: str) -> str:
 def jobs_of_checked_companies(
     jobs: list[models.Job], job_store: store.JobStore, profile: models.Profile
 ) -> list[models.Job]:
-    """With a minimum company size, keep only the jobs whose company has a stored size; small ones were rejected."""
+    """With a minimum company size, keep only the jobs whose company has a stored size at or above it."""
     if profile.min_company_employees is None:
         return jobs
-    checked_companies = job_store.company_sizes()
-    return [job for job in jobs if normalize_company(name=job.company) in checked_companies]
+    company_sizes = job_store.company_sizes()
+    big_enough_companies = {
+        company
+        for company, size in company_sizes.items()
+        if size.employees is not None and size.employees >= profile.min_company_employees
+    }
+    return [job for job in jobs if normalize_company(name=job.company) in big_enough_companies]
 
 
 def cooldown_statuses(mode: models.SubmitMode) -> tuple[models.ApplicationStatus, ...]:

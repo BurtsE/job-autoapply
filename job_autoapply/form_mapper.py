@@ -93,11 +93,10 @@ Answers (field: answer):
 EEO_PATTERN = re.compile(r'gender|race|ethnic|veteran|disabilit|sexual orientation|pronoun|hispanic|latino', re.IGNORECASE)
 CONSENT_PATTERN = re.compile(r'privacy|consent|agree|terms|gdpr|data processing|policy|notice|acknowledg', re.IGNORECASE)
 # A box that says the answers are the person's own words with no AI; the tool writes them, so it never ticks it
-OWN_WORDS_PATTERN = re.compile(
-    r'own (words|work)|generated content|ai[- ]generated|plagiari'
-    r'|\b(without|no|not use[ds]?|did not use)\b[^.]{0,30}\b(ai|artificial intelligence|chatgpt|llms?)\b',
-    re.IGNORECASE,
-)
+OWN_WORDS_PATTERN = re.compile(r'own (words|work)|generated content|ai[- ]generated|plagiari', re.IGNORECASE)
+AI_WORD_PATTERN = re.compile(r'\b(ai|artificial intelligence|chatgpt|llms?)\b', re.IGNORECASE)
+# A negation in any word order: "no AI was used", "AI was not used", "I didn't use AI"
+NEGATION_PATTERN = re.compile(r"\b(no|not|never|without)\b|n't", re.IGNORECASE)
 
 OPTION_SEPARATOR = '\n'
 
@@ -210,13 +209,20 @@ def _match_option(value: str, options: list[str]) -> str | None:
     return None
 
 
+def _says_no_ai_was_used(label: str) -> bool:
+    """Tell whether a checkbox label states that the answers are the person's own work, written without AI."""
+    if OWN_WORDS_PATTERN.search(label):
+        return True
+    return AI_WORD_PATTERN.search(label) is not None and NEGATION_PATTERN.search(label) is not None
+
+
 def _valid_action(raw: dict, field: form_reader.FormField) -> FormAction | None:
     """Keep only an action that fits the field; the LLM may name a wrong action or an option that is not there."""
     action = FieldAction(raw['action'])
     value = raw['value']
     if action == FieldAction.SKIP or field.kind not in ACTION_KINDS[action]:
         return None
-    if action == FieldAction.CHECK and OWN_WORDS_PATTERN.search(field.label):
+    if action == FieldAction.CHECK and _says_no_ai_was_used(label=field.label):
         return None
     if action == FieldAction.SELECT:
         value = _match_option(value=value, options=field.options)

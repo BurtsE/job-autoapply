@@ -171,7 +171,5 @@ def check_mail(
                 if not notify(notification_text(message=message, verdict=verdict)):
                     continue
             save(message=message, kind=verdict.kind)
-    log.info(
-        "mail checked hr=%s rejection=%s noise=%s", result.hr, result.rejection, result.noise
-    )
+    log.info("mail checked hr=%s rejection=%s noise=%s", result.hr, result.rejection, result.noise)
     return result

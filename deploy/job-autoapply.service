@@ -18,7 +18,7 @@ Environment=MALLOC_ARENA_MAX=2
 Environment=PATH=/home/jobs/.local/bin:/usr/local/bin:/usr/bin:/bin
 # Run the installed venv directly: "uv run" would also install the dev tools on every start.
 ExecStart=/opt/job-autoapply/.venv/bin/python -m job_autoapply run
-# The server also runs the VPN: only this job may be killed if memory runs out.
+# The server may run other services: only this job may be killed if memory runs out.
 MemoryMax=550M
 # Cold pages (old Python heap) may go to swap, so Chromium fits under MemoryMax.
 MemorySwapMax=1G

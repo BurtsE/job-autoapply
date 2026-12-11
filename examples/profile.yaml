@@ -48,6 +48,7 @@ target_companies:
 # Where you want to work. Mark the most wanted place with priority.
 locations:
   - country: Netherlands
+    # Two-letter code. Adzuna and the job search sites search only places that have one.
     country_code: nl
     priority: true
     aliases: [Amsterdam, Rotterdam]

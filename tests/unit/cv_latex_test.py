@@ -100,7 +100,7 @@ def test_education_uses_the_degree_link_and_a_note_with_known_links(converted):
     assert (
         '\\begin{rSubsection}{Old University (Master\'s Degree)}{2015 -- 2019}'
         '{\\href{https://dept.example/}{\\underline{CS, Computer Science}}}'
-        '{\n\\\\Completed \\href{https://school.example/}{ShadSchool} courses: Go, C\\#\n}'
+        '{\n\\\\Completed \\href{https://school.example/}{Example School} courses: Go, C\\#\n}'
     ) in converted
     assert '{2011 -- 2015}{Design}{}' in converted
 
