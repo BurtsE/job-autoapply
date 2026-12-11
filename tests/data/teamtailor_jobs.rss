@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:tt="https://teamtailor.com/locations">
+  <channel>
+    <title>Acme Bank</title>
+    <description>Open positions.</description>
+    <link>https://acme.teamtailor.com/jobs</link>
+    <item>
+      <title>Senior Backend Engineer</title>
+      <description>&lt;p&gt;Build the platform.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Python &amp;amp; SQL&lt;/li&gt;&lt;/ul&gt;</description>
+      <pubDate>Fri, 04 Dec 2026 22:17:03 +0100</pubDate>
+      <link>https://jobs.acme.example/jobs/8845245-senior-backend-engineer</link>
+      <remoteStatus>none</remoteStatus>
+      <guid>1bc20cb3-e7f4-4878-986e-ea8719c6a45d</guid>
+      <tt:locations>
+        <tt:location>
+          <tt:name>Copenhagen, Denmark</tt:name>
+          <tt:address>Bredgade 43</tt:address>
+          <tt:city>Copenhagen</tt:city>
+          <tt:country>Denmark</tt:country>
+        </tt:location>
+        <tt:location>
+          <tt:name>Stockholm, Sweden</tt:name>
+          <tt:address>Malmskillnadsgatan 44a</tt:address>
+          <tt:city>Stockholm</tt:city>
+          <tt:country>Sweden</tt:country>
+        </tt:location>
+      </tt:locations>
+      <tt:department>Engineering</tt:department>
+    </item>
+    <item>
+      <title>Data Engineer</title>
+      <description>&lt;p&gt;Work with data.&lt;/p&gt;</description>
+      <link>https://jobs.acme.example/jobs/8794741-data-engineer</link>
+      <guid>2cc20cb3-e7f4-4878-986e-ea8719c6a45d</guid>
+      <tt:locations/>
+    </item>
+    <item>
+      <title>Broken link</title>
+      <description>&lt;p&gt;No job id.&lt;/p&gt;</description>
+      <link>https://jobs.acme.example/about</link>
+    </item>
+  </channel>
+</rss>

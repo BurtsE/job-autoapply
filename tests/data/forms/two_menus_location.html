@@ -1,0 +1,24 @@
+<html><head><meta charset="utf-8"></head><body>
+<form method="post" action="/submit">
+  <label for="resume">Resume</label><input id="resume" name="resume" type="file">
+  <div role="listbox" id="phone-codes"><div role="option">Albania+355</div><div role="option">Belgium+32</div></div>
+  <label for="candidate-location">Location (City)</label>
+  <input id="candidate-location" role="combobox" aria-controls="location-list" aria-expanded="false">
+  <div role="listbox" id="location-list"></div>
+</form>
+<script>
+const input = document.getElementById('candidate-location');
+const list = document.getElementById('location-list');
+input.addEventListener('keyup', () => setTimeout(() => {
+  if (input.value.toLowerCase() !== 'paris') return;
+  list.innerHTML = '';
+  for (const city of ['Paris, Texas, United States', 'Paris, Ile-de-France, France']) {
+    const option = document.createElement('div');
+    option.setAttribute('role', 'option');
+    option.textContent = city;
+    option.addEventListener('click', () => { input.value = city; list.innerHTML = ''; });
+    list.appendChild(option);
+  }
+}, 200));
+</script>
+</body></html>

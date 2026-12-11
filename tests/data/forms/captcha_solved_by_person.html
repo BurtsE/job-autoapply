@@ -1,0 +1,21 @@
+<html><body>
+<input id="resume" type="file"><input id="name">
+<button type="submit" id="send">Submit Application</button>
+<div id="result"></div>
+<script>
+document.getElementById('send').addEventListener('click', (event) => {
+  event.preventDefault();
+  setTimeout(() => {
+    const frame = document.createElement('iframe');
+    frame.src = '/hcaptcha/challenge';
+    frame.width = 300;
+    frame.height = 300;
+    document.getElementById('result').appendChild(frame);
+  }, 200);
+  // The person solves the challenge a little later; the page then shows the confirmation
+  setTimeout(() => {
+    document.getElementById('result').textContent = 'Thank you for applying';
+  }, 1500);
+});
+</script>
+</body></html>

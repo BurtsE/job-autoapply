@@ -1,0 +1,19 @@
+<html><body>
+<form id="application_form" method="post" action="/submit" enctype="multipart/form-data">
+  <label for="first_name">First Name *</label><input id="first_name" name="first_name" required>
+  <label for="last_name">Last Name *</label><input id="last_name" name="last_name" required>
+  <label for="email">Email *</label><input id="email" name="email" type="email" required>
+  <label for="phone">Phone</label><input id="phone" name="phone">
+  <label for="resume">Resume/CV *</label><input id="resume" name="resume" type="file" required>
+  <label for="cover_letter_text">Cover Letter</label><textarea id="cover_letter_text" name="cover_letter_text"></textarea>
+  <label for="country">Country</label>
+  <select id="country" name="country"><option value="">Please select</option><option value="de">Germany</option><option value="fr">France</option></select>
+  <fieldset><legend>Are you legally authorized to work here? *</legend>
+    <label><input type="radio" name="authorized" value="yes" required> Yes</label>
+    <label><input type="radio" name="authorized" value="no"> No</label>
+  </fieldset>
+  <label><input type="checkbox" name="gdpr"> I agree to the privacy notice</label>
+  <iframe src="/recaptcha/api2/bframe" width="300" height="80"></iframe>
+  <button type="submit">Submit Application</button>
+</form>
+</body></html>

@@ -1,0 +1,9 @@
+<html><body>
+<form method="post" action="/submit" enctype="multipart/form-data">
+  <div><label>Full name <input name="name" aria-required="true"></label></div>
+  <div><span id="email_label">Email</span><input name="email" type="email" aria-labelledby="email_label" required></div>
+  <div><textarea name="why" aria-label="Why do you want to work here?" aria-required="true"></textarea></div>
+  <div><span>Resume</span><input type="file" name="resume" style="display:none"></div>
+  <button type="submit">Submit</button>
+</form>
+</body></html>

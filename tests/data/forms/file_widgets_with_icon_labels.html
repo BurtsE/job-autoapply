@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body>
+<form action="/submit" method="post" enctype="multipart/form-data">
+  <div>
+    <span><span id="photo_label"><strong>Photo</strong></span><span> (Optional)</span></span>
+    <div data-role="dropzone">
+      <div><label for="photo_input"><svg width="20" height="20"></svg></label></div>
+      <div><label role="button" for="photo_input" id="photo_button">Choose file</label> <span>or drag and drop here</span></div>
+      <input name="photo" id="photo_input" type="file" aria-labelledby="photo_label photo_button">
+    </div>
+  </div>
+  <div>
+    <span><strong>*</strong><span id="resume_label"><strong>Resume</strong></span></span>
+    <div data-role="dropzone">
+      <div><label for="resume_input"><svg width="20" height="20"></svg></label></div>
+      <div><label role="button" for="resume_input" id="resume_button">Choose file</label> <span>or drag and drop here</span></div>
+      <input name="resume" id="resume_input" type="file" aria-labelledby="resume_label resume_button" required>
+    </div>
+  </div>
+  <button type="submit">Submit application</button>
+</form>
+</body></html>

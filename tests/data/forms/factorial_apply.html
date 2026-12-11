@@ -1,0 +1,570 @@
+<!DOCTYPE html><html lang="en-gb"><head><meta charset="utf-8">
+<title>
+Acme - Application form
+</title>
+</head>
+<body>
+<div id="header"></div>
+<div class="topNav" data-controller="nav" data-target="nav.header">
+<div class="container mx-auto pl-6 pr-6">
+<div class="topNav__content">
+<a href="/"><img class="topNav__logo" alt="Acme logo" src="/logo.png">
+</a><button class="hamburgerWrapper" data-action="nav#toggleMobileMenu" role="button">
+<div class="hamburger" data-target="nav.hamburger">
+<span></span>
+<span></span>
+<span></span>
+</div>
+</button>
+<ul class="navMenu">
+<li>
+<div class="mb-4 sm:mb-0"><span class="inline-block align-middle mr-0 sm:mr-16"><a class="text-sm font-normal text-gray-350" data-action="nav#toggleMobileMenu" href="/#values">Values</a>
+</span>
+</div>
+</li>
+<li>
+<div class="mb-4 sm:mb-0"><span class="inline-block align-middle mr-0 sm:mr-16"><a class="text-sm font-normal text-gray-350" data-action="nav#toggleMobileMenu" href="/#benefits">Benefits</a>
+</span>
+</div>
+</li>
+<li>
+<div class="mb-4 sm:mb-0"><span class="inline-block align-middle mr-0 sm:mr-16"><a class="text-sm font-normal text-gray-350" data-action="nav#toggleMobileMenu" href="/#jobs">Jobs</a>
+</span>
+</div>
+</li>
+<li>
+<div class="mb-4 sm:mb-0"><span class="inline-block align-middle mr-0 sm:mr-0"><a class="text-sm font-normal text-gray-350" data-action="nav#toggleMobileMenu" href="/#offices">Offices</a>
+</span>
+</div>
+</li>
+</ul>
+</div>
+</div>
+</div>
+<div class="relative bg-white z-30" id="">
+<div class="py-16 sm:py-32">
+<div class="container mx-auto pl-6 pr-6">
+<div class="flex flex-wrap -ml-4 -mr-4 justify-start">
+<div class="pl-4 pr-4 block w-full sm:ml-1/12">
+<div class="mb-12"><ul class="flex">
+<li>
+<a class="underline text-gray-275" href="/#jobs">
+Jobs
+</a>
+</li>
+<li class="px-4 text-gray-275">
+&gt;
+</li>
+<li>
+<a class="underline text-gray-275" href="/job_posting/product-engineer-331515">
+Product Engineer
+</a>
+</li>
+<li class="px-4 text-gray-275">
+&gt;
+</li>
+<li>
+<span>
+Application form
+</span>
+</li>
+</ul>
+</div>
+<div class="mb-12"><div class="mb-2 sm:mb-4"><h2 class="text-xl2 sm:text-xl3 leading-lg sm:leading-xl font-bold text-gray-500  factorial__headingFontFamily">Product Engineer
+</h2></div>
+</div>
+</div>
+<div class="pl-4 pr-4 block w-full sm:block sm:w-7/12 sm:ml-1/12">
+<form action="" data-action="application-form#submit" data-controller="application-form" enctype="multipart/form-data" method="POST">
+<div class="mb-2 sm:mb-4"><h4 class="text-base sm:text-xl leading-sm sm:leading-base font-bold text-gray-500  factorial__headingFontFamily">Personal information
+</h4></div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="first_name">
+First name *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="first_name" name="first_name" required="" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="first_name">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="last_name">
+Last name *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="last_name" name="last_name" required="" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="last_name">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<div class="flex gap-3">
+<div class="flex flex-col w-2/5">
+<label class="pb-2 text-base" for="phone_prefix">
+Phone prefix
+</label>
+<div class="relative flex">
+<select class="border border-gray-150 rounded-sm py-3 px-6 appearance-none w-full bg-white" id="phone_prefix" name="phone_prefix"><option selected="" value="+34">Spain (+34)</option>
+<option value="+44">United Kingdom (+44)</option>
+<option value="+1">United States (+1)</option>
+<option value="+33">France (+33)</option>
+</select>
+<div class="absolute right-0 m-2 pointer-events-none">
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="phone_prefix">
+</div>
+</div>
+<div class="flex flex-col flex-1">
+<label class="pb-2 text-base" for="phone">
+Phone
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="phone" name="phone" type="text" value="">
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="phone">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="email">
+Email *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="email" name="email" required="" type="email" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="email">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="personal_url">
+Personal URL
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="personal_url" name="personal_url" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="personal_url">
+</div>
+</div>
+</div>
+<div class="mb-2 sm:mb-4"><h4 class="text-base sm:text-xl leading-sm sm:leading-base font-bold text-gray-500  factorial__headingFontFamily">Application information
+</h4></div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="cover_letter">
+Cover letter
+</label>
+<textarea class="border border-gray-150 rounded-sm p-3" id="cover_letter" name="cover_letter" placeholder="" rows="4"></textarea>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="cover_letter">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="cv">
+Curriculum vitae
+</label>
+<div data-controller="uploader">
+<input type="hidden" name="uploader_blob_names" id="uploader_blob_names" data-target="uploader.hiddenBlobNamesInput">
+<input class="uploadInput border border-gray-150 rounded-sm p-3" data-action="change-&gt;uploader#fileSelected" data-target="uploader.input" id="cv" name="cv" type="file" value="">
+<label class="buttonSecondary text-center inline-block outline-none px-6 py-2 rounded-sm flex-shrink-0" data-target="uploader.label" for="cv">
+Upload file (max. 20MB)
+</label>
+<div class="inline-block selectedFile hidden bg-gray-25  rounded-sm px-8 py-6" data-target="uploader.selectedFile">
+<div class="flex items-center">
+<div class="selectedFileContent" data-target="uploader.selectedFileContent"></div>
+<div class="close-btn cursor-pointer inline-block pl-8" data-action="click-&gt;uploader#clearInput">
+</div>
+</div>
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="cv">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="photo">
+Profile picture
+</label>
+<div data-controller="uploader">
+<input type="hidden" name="uploader_blob_names" id="uploader_blob_names" data-target="uploader.hiddenBlobNamesInput">
+<input class="uploadInput border border-gray-150 rounded-sm p-3" data-action="change-&gt;uploader#fileSelected" data-target="uploader.input" id="photo" name="photo" type="file" value="">
+<label class="buttonSecondary text-center inline-block outline-none px-6 py-2 rounded-sm flex-shrink-0" data-target="uploader.label" for="photo">
+Upload file (max. 20MB)
+</label>
+<div class="inline-block selectedFile hidden bg-gray-25  rounded-sm px-8 py-6" data-target="uploader.selectedFile">
+<div class="flex items-center">
+<div class="selectedFileContent" data-target="uploader.selectedFileContent"></div>
+<div class="close-btn cursor-pointer inline-block pl-8" data-action="click-&gt;uploader#clearInput">
+</div>
+</div>
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="photo">
+</div>
+</div>
+</div>
+<div class="mb-2 sm:mb-4"><h4 class="text-base sm:text-xl leading-sm sm:leading-base font-bold text-gray-500  factorial__headingFontFamily">Questions
+</h4></div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="aq_503110">
+What would be your ideal start date?  *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="aq_503110" name="aq_503110" required="" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="aq_503110">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="aq_503111">
+What are your total yearly gross salary expectations?  *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="aq_503111" name="aq_503111" required="" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="aq_503111">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="aq_503112">
+The position is onsite Barcelona or Madrid based - are you willing to go to the office 4 days a week? *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="aq_503112" name="aq_503112" required="" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="aq_503112">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="aq_503113">
+Tell us about something AI-related you've explored recently — a tool, a paper, a side project, anything. What made you dig into it? *
+</label>
+<textarea class="border border-gray-150 rounded-sm p-3" id="aq_503113" name="aq_503113" placeholder="" required="" rows="4"></textarea>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="aq_503113">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<label class="pb-2 text-base" for="aq_503114">
+How many years of experience do you have in Software Engineering? *
+</label>
+<input class="border border-gray-150 rounded-sm p-3" id="aq_503114" name="aq_503114" required="" type="text" value="">
+<div class="errors text-red-650 pt-1 hidden" data-error-field="aq_503114">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<div class="text-base leading-base font-normal text-gray-500 text-left">How did you learn about this opportunity? *
+</div><div class="mt-2">
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-linkedin-0" name="aq_503115" type="radio" value="Linkedin">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-linkedin-0">
+Linkedin
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-referral-ex-colleague-friend-1" name="aq_503115" type="radio" value="Referral (ex-colleague/friend)">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-referral-ex-colleague-friend-1">
+Referral (ex-colleague/friend)
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-meet-up-or-networking-event-2" name="aq_503115" type="radio" value="Meet up or networking event">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-meet-up-or-networking-event-2">
+Meet up or networking event
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-instagram-3" name="aq_503115" type="radio" value="Instagram">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-instagram-3">
+Instagram
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-factorial-career-page-4" name="aq_503115" type="radio" value="Factorial Career Page">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-factorial-career-page-4">
+Factorial Career Page
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-ai-chatgpt-claude-gemini-etc-5" name="aq_503115" type="radio" value="AI (chatgpt, claude, gemini etc)">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-ai-chatgpt-claude-gemini-etc-5">
+AI (chatgpt, claude, gemini etc)
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-bcn-engineering-channel-6" name="aq_503115" type="radio" value="BCN Engineering Channel">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-bcn-engineering-channel-6">
+BCN Engineering Channel
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-career-fair-university-fairs-7" name="aq_503115" type="radio" value="Career Fair (University fairs)">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-career-fair-university-fairs-7">
+Career Fair (University fairs)
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-talent-fairs-8" name="aq_503115" type="radio" value="Talent Fairs ">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-talent-fairs-8">
+Talent Fairs 
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-another-job-portal-infojobs-indeed-glassdoor-etc-9" name="aq_503115" type="radio" value="Another Job portal (Infojobs, indeed, glassdoor etc)">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-another-job-portal-infojobs-indeed-glassdoor-etc-9">
+Another Job portal (Infojobs, indeed, glassdoor etc)
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-other-10" name="aq_503115" type="radio" value="Other ">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-other-10">
+Other 
+</label>
+</div>
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex align-center">
+<div class="inputRadio">
+<input class="border border-gray-150" id="aq_503115-contacted-by-the-company-11" name="aq_503115" type="radio" value="Contacted by the company">
+<div class="check">
+</div>
+</div>
+</div>
+<label class="pb-2 text-base" for="aq_503115-contacted-by-the-company-11">
+Contacted by the company
+</label>
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="aq_503115">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex inputCheckbox">
+<input class="border border-gray-150 rounded-sm p-3" id="terms_of_service" name="terms_of_service" type="checkbox" value="1">
+<label class="pb-2 text-base" for="terms_of_service">
+I have read and acknowledge the <a class="underline" href="/terms">Privacy Policy</a>
+</label>
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="terms_of_service">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6"><div class="flex flex-col w-full">
+<div class="flex items-center">
+<div class="pr-2 pb-2 flex inputCheckbox">
+<input class="border border-gray-150 rounded-sm p-3" id="consent_to_talent_pool" name="consent_to_talent_pool" type="checkbox" value="1">
+<label class="pb-2 text-base" for="consent_to_talent_pool">
+Yes, Factorial can add me to the talent pool and contact me about future job opportunities.
+</label>
+</div>
+</div>
+<div class="errors text-red-650 pt-1 hidden" data-error-field="consent_to_talent_pool">
+</div>
+</div>
+</div>
+<div class="mb-6 sm:mb-6 text-red-1000 hidden" data-error-field="messages" id="flash-container">
+Something went wrong. Try again later.
+</div>
+<button class="outline-none text-center inline-block font-bold leading-xs rounded-full text-sm px-8 py-4 buttonThemed" data-target="application-form.submit">Send my application
+</button>
+</form>
+</div>
+<div class="pl-4 pr-4 block w-full sm:block sm:w-3/12">
+<div class="hidden sm:block w-full sticky top-0" style="top: 120px;">
+<ul>
+<li class="flex items-center border-b border-gray-50 py-4 text-gray-350">
+<span class="m-1">
+</span>
+<span class="inline-block align-middle mr-2 ml-2">Permanent
+</span>
+</li>
+<li class="flex items-center border-b border-gray-50 py-4 text-gray-350">
+<span class="m-1">
+</span>
+<span class="inline-block align-middle mr-2 ml-2">Full time
+</span>
+</li>
+<li class="flex items-center border-b border-gray-50 py-4 text-gray-350">
+<span class="m-1">
+</span>
+<span class="inline-block align-middle mr-2 ml-2">€30,000
+-
+€42,800
+Annual
+</span>
+</li>
+<li class="flex items-center border-b border-gray-50 py-4 text-gray-350">
+<span class="self-start m-1">
+</span>
+<span class="inline-block align-middle mr-2 ml-2">A Coruña, A Coruña, Spain
+</span>
+</li>
+<li class="flex items-center border-b border-gray-50 py-4 text-gray-350">
+<span class="m-1">
+</span>
+<span class="inline-block align-middle mr-2 ml-2">Engineering
+</span>
+</li>
+</ul>
+</div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="px-0 py-6 bg-gray-25">
+<div class="container mx-auto pl-6 pr-6">
+<div class="flex flex-wrap -ml-4 -mr-4 justify-center lg:justify-start">
+<div class="pl-4 pr-4 block w-full lg:block lg:w-10/12 lg:ml-1/12">
+<div class="flex items-center flex-col justify-center lg:flex-row text-gray-350">
+<div class="mb-4 lg:mb-0"><div class="text-center lg:mr-2">
+<a target="_blank" class="underline" href="/terms">Privacy policy</a>
+</div>
+</div>
+<span class="lg:mr-2">|</span>
+<div class="mb-4 lg:mb-0"><div class="text-center lg:mr-2">
+<button class="underline cursor-pointer bg-transparent border-0 p-0" fs-cc="open-preferences" type="button">
+Cookie settings
+</button>
+</div>
+</div>
+<span class="lg:mr-2">|</span>
+<div class="mb-4 lg:mb-0"><div class="text-center lg:mr-10">
+Powered by <a target="_blank" class="underline" href="https://factorial.com">Factorial</a>
+</div>
+</div>
+<a class="outline-none text-center inline-block font-bold leading-xs rounded-sm text-xs px-6 py-2 buttonSecondary" href="https://factorial.com/career-page-job-posting" target="_blank">Build my own jobs page
+</a>
+</div>
+</div>
+</div>
+</div>
+</div>
+<section class="fixed z-50 bottom-0 left-0 right-0 p-8 bg-gray-200" fs-cc="banner" style="display: flex; opacity: 1;">
+<div class="container flex flex-col mx-auto lg:flex-row lg:items-center gap-6 lg:gap-20">
+<div>
+<p>
+This page only uses cookies that are strictly necessary for it to work and to remember your cookie choices. If you allow it, we also measure visits to the page with Google Analytics. No analytics cookie is stored on your device unless you allow it, and we do not use advertising, marketing or social media cookies.
+</p>
+<p class="mt-2">
+<a target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 underline text-themed-500" href="https://factorialhr.com/cookies">Read more about our Cookies' Policy
+→
+</a></p>
+<p class="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+<a target="_blank" rel="noopener noreferrer" class="underline text-themed-500" href="/terms">Privacy policy</a>
+</p>
+</div>
+<div class="flex gap-4 flex-shrink-0 flex-wrap">
+<button class="outline-none text-center inline-block font-bold leading-xs rounded-sm text-xs px-6 py-2 flex-shrink-0 buttonSecondary" fs-cc="open-preferences" type="button" role="button" tabindex="0">Manage cookies
+</button>
+<button class="outline-none text-center inline-block font-bold leading-xs rounded-sm text-xs px-6 py-2 flex-shrink-0 buttonThemed" fs-cc="deny" type="button" role="button" tabindex="0">Reject cookies
+</button>
+<button class="outline-none text-center inline-block font-bold leading-xs rounded-sm text-xs px-6 py-2 flex-shrink-0 buttonThemed" fs-cc="allow" type="button" role="button" tabindex="0">Accept cookies
+</button>
+</div>
+</div>
+</section>
+<section class="w-full fixed max-w-2xl z-50 top-1/2 left-1/2 transform -translate-y-1/2 -translate-x-1/2  bg-white shadow-xl rounded-md max-h-full" fs-cc="preferences" style="display: none;">
+<div class="px-8 py-10 overflow-y-auto">
+<button class="absolute top-0 right-0 p-6" fs-cc="close" type="button" role="button" tabindex="0">
+</button>
+<div class="mb-2 sm:mb-4"><h4 class="text-base sm:text-xl leading-sm sm:leading-base font-bold text-gray-500  factorial__headingFontFamily">Cookies on this page
+</h4></div>
+<p class="text-sm leading-sm sm:leading-base font-normal text-gray-350 text-left">This page only uses cookies that are strictly necessary for it to work and to remember your cookie choices. If you allow it, we also measure visits to the page with Google Analytics. No analytics cookie is stored on your device unless you allow it, and we do not use advertising, marketing or social media cookies.
+</p><p class="mt-4">
+<a target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 underline text-themed-500" href="https://factorialhr.com/cookies">Read more about our Cookies' Policy
+→
+</a></p>
+<form class="mt-8">
+<div class="text-sm sm:text-base leading-sm sm:leading-base font-normal text-gray-500 text-left">Manage cookies
+</div><div class="mt-4">
+<div class="flex justify-between">
+<div class="text-sm sm:text-base leading-sm sm:leading-base font-normal text-gray-500 text-left">Necessary
+</div><div class="switch">
+<input checked="" class="switch__input" disabled="" fs-cc-checkbox="essential" type="checkbox" value="">
+<div class="switch__thumb"></div>
+</div>
+</div>
+<p class="text-sm leading-sm sm:leading-base font-normal text-gray-350 text-left">Necessary cookies make the page work and remember the choice you make in this banner. The page cannot work properly without them.
+</p></div>
+<div class="mt-4">
+<div class="flex justify-between">
+<div class="text-sm sm:text-base leading-sm sm:leading-base font-normal text-gray-500 text-left">Statistics
+</div><div class="switch">
+<input class="switch__input" fs-cc-checkbox="analytics" type="checkbox" value="">
+<div class="switch__thumb"></div>
+</div>
+</div>
+<p class="text-sm leading-sm sm:leading-base font-normal text-gray-350 text-left">We use Google Analytics to measure how the page is used. The data is anonymous. We don't measure visits or store analytics cookies on your device until you turn this on.
+</p></div>
+<div class="mt-8 flex flex-wrap gap-4">
+<button class="outline-none text-center inline-block font-bold leading-xs rounded-sm text-xs px-6 py-2 flex-shrink-0 buttonSecondary" fs-cc="deny" type="button" role="button" tabindex="0">Reject cookies
+</button>
+<button class="outline-none text-center inline-block font-bold leading-xs rounded-sm text-xs px-6 py-2 flex-shrink-0 buttonThemed" fs-cc="submit" type="submit" role="button" tabindex="0">Allow selection
+</button>
+</div>
+</form>
+</div>
+</section>
+ </body></html>

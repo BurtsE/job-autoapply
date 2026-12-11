@@ -1,0 +1,40 @@
+{
+  "jobs": [
+    {
+      "id": "a1b2c3",
+      "title": "Staff Software Engineer",
+      "location": "Berlin",
+      "secondaryLocations": [{"location": "Amsterdam"}, {"location": "Lisbon"}],
+      "isRemote": false,
+      "descriptionPlain": "Build the core platform.\nWork with a small team.",
+      "jobUrl": "https://jobs.ashbyhq.com/globex/a1b2c3",
+      "applyUrl": "https://jobs.ashbyhq.com/globex/a1b2c3/application",
+      "publishedAt": "2026-11-18T09:00:00.000+00:00",
+      "isListed": true
+    },
+    {
+      "id": "d4e5f6",
+      "title": "Product Designer",
+      "location": "Remote",
+      "secondaryLocations": [],
+      "isRemote": true,
+      "descriptionPlain": "Design things.",
+      "jobUrl": "https://jobs.ashbyhq.com/globex/d4e5f6",
+      "applyUrl": "https://jobs.ashbyhq.com/globex/d4e5f6/application",
+      "publishedAt": "2026-11-22T09:00:00.000+00:00",
+      "isListed": true
+    },
+    {
+      "id": "g7h8i9",
+      "title": "Secret Role",
+      "location": "Berlin",
+      "secondaryLocations": [],
+      "isRemote": false,
+      "descriptionPlain": "Not public.",
+      "jobUrl": "https://jobs.ashbyhq.com/globex/g7h8i9",
+      "applyUrl": "https://jobs.ashbyhq.com/globex/g7h8i9/application",
+      "publishedAt": "2026-11-23T09:00:00.000+00:00",
+      "isListed": false
+    }
+  ]
+}

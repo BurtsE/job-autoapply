@@ -1,0 +1,30 @@
+[Unit]
+Description=Job auto-apply pipeline (one run)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=jobs
+Group=jobs
+WorkingDirectory=/opt/job-autoapply
+# Secrets and personal settings (SUBMIT_MODE, AUTO_SUBMIT_SOURCES, PHONE_ASSIST_BASE_URL, ...) are in secrets.env.
+EnvironmentFile=/opt/job-autoapply/data/secrets.env
+# The CLI must use the subscription token, never a paid API key or another provider.
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX
+Environment=PYTHONUNBUFFERED=1
+# Fewer glibc arenas in threaded code: less unused memory is kept.
+Environment=MALLOC_ARENA_MAX=2
+Environment=PATH=/home/jobs/.local/bin:/usr/local/bin:/usr/bin:/bin
+# Run the installed venv directly: "uv run" would also install the dev tools on every start.
+ExecStart=/opt/job-autoapply/.venv/bin/python -m job_autoapply run
+# The server also runs the VPN: only this job may be killed if memory runs out.
+MemoryMax=550M
+# Cold pages (old Python heap) may go to swap, so Chromium fits under MemoryMax.
+MemorySwapMax=1G
+OOMScoreAdjust=500
+# A kill of the browser must not stop the report: only the killed process dies.
+OOMPolicy=continue
+CPUQuota=70%
+Nice=10
+TimeoutStartSec=2h

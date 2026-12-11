@@ -1,0 +1,214 @@
+[
+ {
+  "id": "1df497222680",
+  "friendly_id": "1df497222680-automation-tester",
+  "name": "Automation tester",
+  "url": "https://acme.breezy.hr/p/1df497222680-automation-tester",
+  "published_date": "2026-11-20T08:57:29.066Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "name": "Greece",
+    "id": "GR"
+   },
+   "city": "Thessaloniki",
+   "primary": true,
+   "is_remote": true,
+   "remote_details": {
+    "value": "remote",
+    "label": "Fully remote"
+   },
+   "name": "Thessaloniki, GR"
+  },
+  "department": null,
+  "salary": "",
+  "company": {
+   "name": "Acme",
+   "logo_url": "https://gallery-cdn.breezy.hr/7f2c27a8-dc98-4bbb-bca2-fcc01df023f1/logon.png",
+   "friendly_id": "acme",
+   "isMultipleLocationsEnabled": false
+  },
+  "locations": [
+   {
+    "country": {
+     "name": "Greece",
+     "id": "GR"
+    },
+    "city": "Thessaloniki",
+    "primary": true,
+    "is_remote": true,
+    "remote_details": {
+     "value": "remote",
+     "label": "Fully remote"
+    },
+    "name": "Thessaloniki, GR",
+    "id": "24adfaaa1bc5"
+   }
+  ]
+ },
+ {
+  "id": "7cacb71f6d44",
+  "friendly_id": "7cacb71f6d44-lead-devops-igaming",
+  "name": "Lead DevOps - iGaming",
+  "url": "https://acme.breezy.hr/p/7cacb71f6d44-lead-devops-igaming",
+  "published_date": "2026-10-14T14:51:14.428Z",
+  "type": {
+   "id": "fullTime",
+   "name": "Full-Time"
+  },
+  "location": {
+   "country": {
+    "name": "Macedonia, North Macedonia",
+    "id": "MK"
+   },
+   "city": "Skopje",
+   "primary": true,
+   "streetAddress": {
+    "location": "Skopje 1000, Skopje 1000, North Macedonia",
+    "components": [
+     {
+      "long_name": "Skopje 1000",
+      "short_name": "Skopje 1000",
+      "types": [
+       "route"
+      ]
+     },
+     {
+      "long_name": "Karposh",
+      "short_name": "Karposh",
+      "types": [
+       "sublocality_level_1",
+       "sublocality",
+       "political"
+      ]
+     },
+     {
+      "long_name": "Skopje",
+      "short_name": "Skopje",
+      "types": [
+       "locality",
+       "political"
+      ]
+     },
+     {
+      "long_name": "Karpoš",
+      "short_name": "Karpoš",
+      "types": [
+       "administrative_area_level_2",
+       "political"
+      ]
+     },
+     {
+      "long_name": "Greater Skopje",
+      "short_name": "SK",
+      "types": [
+       "administrative_area_level_1",
+       "political"
+      ]
+     },
+     {
+      "long_name": "North Macedonia",
+      "short_name": "MK",
+      "types": [
+       "country",
+       "political"
+      ]
+     },
+     {
+      "long_name": "1000",
+      "short_name": "1000",
+      "types": [
+       "postal_code"
+      ]
+     }
+    ]
+   },
+   "is_remote": false,
+   "name": "Skopje, MK"
+  },
+  "department": null,
+  "salary": "",
+  "company": {
+   "name": "Acme",
+   "logo_url": "https://gallery-cdn.breezy.hr/7f2c27a8-dc98-4bbb-bca2-fcc01df023f1/logon.png",
+   "friendly_id": "acme",
+   "isMultipleLocationsEnabled": false
+  },
+  "locations": [
+   {
+    "country": {
+     "name": "Macedonia, North Macedonia",
+     "id": "MK"
+    },
+    "city": "Skopje",
+    "primary": true,
+    "streetAddress": {
+     "location": "Skopje 1000, Skopje 1000, North Macedonia",
+     "components": [
+      {
+       "long_name": "Skopje 1000",
+       "short_name": "Skopje 1000",
+       "types": [
+        "route"
+       ]
+      },
+      {
+       "long_name": "Karposh",
+       "short_name": "Karposh",
+       "types": [
+        "sublocality_level_1",
+        "sublocality",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Skopje",
+       "short_name": "Skopje",
+       "types": [
+        "locality",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Karpoš",
+       "short_name": "Karpoš",
+       "types": [
+        "administrative_area_level_2",
+        "political"
+       ]
+      },
+      {
+       "long_name": "Greater Skopje",
+       "short_name": "SK",
+       "types": [
+        "administrative_area_level_1",
+        "political"
+       ]
+      },
+      {
+       "long_name": "North Macedonia",
+       "short_name": "MK",
+       "types": [
+        "country",
+        "political"
+       ]
+      },
+      {
+       "long_name": "1000",
+       "short_name": "1000",
+       "types": [
+        "postal_code"
+       ]
+      }
+     ]
+    },
+    "is_remote": false,
+    "name": "Skopje, MK",
+    "id": "cbb228ff4b1a"
+   }
+  ]
+ }
+]

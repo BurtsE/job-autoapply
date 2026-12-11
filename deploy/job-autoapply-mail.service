@@ -1,0 +1,23 @@
+[Unit]
+# Reads the new inbox mail, asks the LLM which mails matter and tells the person about them in Telegram.
+Description=Job auto-apply mail watch (one check)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=jobs
+Group=jobs
+WorkingDirectory=/opt/job-autoapply
+EnvironmentFile=/opt/job-autoapply/data/secrets.env
+# The CLI must use the subscription token, never a paid API key or another provider.
+UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX
+Environment=PYTHONUNBUFFERED=1
+Environment=MALLOC_ARENA_MAX=2
+Environment=PATH=/home/jobs/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=/opt/job-autoapply/.venv/bin/python -m job_autoapply check-mail
+# The server also runs the VPN: only this job may be killed if memory runs out.
+MemoryMax=400M
+OOMScoreAdjust=500
+# A stalled mail server or model call must not block the next checks.
+TimeoutStartSec=20min

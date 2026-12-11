@@ -1,0 +1,33 @@
+<html><body>
+<form method="post" action="/submit" enctype="multipart/form-data">
+  <label id="city-label" for="city">Home city *</label>
+  <div id="city-box">
+    <input id="city" type="text" role="combobox" aria-labelledby="city-label" aria-required="true" aria-expanded="false">
+    <div id="city-menu" hidden>
+      <div role="option">Berlin</div>
+      <div role="option">Paris</div>
+    </div>
+    <input id="city-value" name="city" type="text" aria-hidden="true" tabindex="-1" required>
+  </div>
+  <div id="skills-box">
+    <div class="question">Which of these technologies have you used? *</div>
+    <div><input id="s-python" type="checkbox" name="skills" value="python"><label for="s-python">Python</label></div>
+    <div><input id="s-java" type="checkbox" name="skills" value="java"><label for="s-java">Java</label></div>
+    <div><input id="s-go" type="checkbox" name="skills" value="go"><label for="s-go">Go</label></div>
+  </div>
+  <label for="resume">Resume/CV *</label><input id="resume" name="resume" type="file" required>
+  <button type="submit">Submit Application</button>
+</form>
+<script>
+  const city = document.getElementById('city');
+  const menu = document.getElementById('city-menu');
+  city.addEventListener('click', () => { menu.hidden = false; });
+  document.addEventListener('keydown', (event) => { if (event.key === 'Escape') menu.hidden = true; });
+  for (const option of menu.querySelectorAll('[role=option]')) {
+    option.addEventListener('click', () => {
+      document.getElementById('city-value').value = option.innerText;
+      menu.hidden = true;
+    });
+  }
+</script>
+</body></html>

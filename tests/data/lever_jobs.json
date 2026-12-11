@@ -1,0 +1,24 @@
+[
+  {
+    "id": "l-1",
+    "text": "Senior Backend Engineer",
+    "categories": {"location": "Berlin", "allLocations": ["Berlin", "Amsterdam"]},
+    "descriptionPlain": "Build the core platform.",
+    "lists": [
+      {"text": "Requirements", "content": "<li>Python</li><li>SQL</li>"}
+    ],
+    "additionalPlain": "We offer visa support.",
+    "hostedUrl": "https://jobs.lever.co/initech/l-1",
+    "applyUrl": "https://jobs.lever.co/initech/l-1/apply",
+    "createdAt": 1700000000000
+  },
+  {
+    "id": "l-2",
+    "text": "Data Engineer",
+    "categories": {"location": "Remote"},
+    "descriptionPlain": "Move data.",
+    "hostedUrl": "https://jobs.lever.co/initech/l-2",
+    "applyUrl": "https://jobs.lever.co/initech/l-2/apply",
+    "createdAt": 1700000100000
+  }
+]

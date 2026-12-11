@@ -1,0 +1,35 @@
+{
+ "count": 218,
+ "next": "https://www.careers-page.com/api/v1.0/c/acme/jobs/?page=2",
+ "previous": null,
+ "results": [
+  {
+   "id": 3960184,
+   "hash": "RY75837R",
+   "position_name": "Czech-Speaking Content Moderator | Portugal",
+   "description": "<h3><strong>About the Client</strong></h3>\n<p>Our Client is a global leader in the social media industry, connecting hundreds of millions of users worldwide through innovative digital experiences. With a strong commitment to online safety, user experience, and digital integrity, the platform continues to shape the future of online communication.</p>\n<ul><li><strong>Location:</strong> Lisbon, Portugal</li><li><strong>Work Model:</strong> On-site</li><li><strong>Employment Type:</strong> Full-Time</li><li><strong>Language Requirements:</strong> Czech (C2) &amp; English (B2+)</li>",
+   "country": "Portugal",
+   "state": "",
+   "city": "Lisbon",
+   "address": "Lisbon, Portugal",
+   "zipcode": "",
+   "location_display": "Lisbon, Portugal",
+   "is_salary_visible": false,
+   "is_pinned_in_career_page": false
+  },
+  {
+   "id": 3960188,
+   "hash": "Y6RYWXR9",
+   "position_name": "Czech-Speaking Content Moderator | Portugal",
+   "description": "<h3><strong>About the Client</strong></h3>\n<p>Our Client is a global leader in the social media industry, connecting hundreds of millions of users worldwide through innovative digital experiences. With a strong commitment to online safety, user experience, and digital integrity, the platform continues to shape the future of online communication.</p>\n<ul><li><strong>Location:</strong> Lisbon, Portugal</li><li><strong>Work Model:</strong> On-site</li><li><strong>Employment Type:</strong> Full-Time</li><li><strong>Language Requirements:</strong> Czech (C2) &amp; English (B2+)</li>",
+   "country": "Portugal",
+   "state": "",
+   "city": "Porto",
+   "address": "Lisbon, Portugal",
+   "zipcode": "",
+   "location_display": "Porto, Portugal",
+   "is_salary_visible": false,
+   "is_pinned_in_career_page": false
+  }
+ ]
+}

@@ -1,0 +1,23 @@
+[project]
+name = "job-autoapply"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+    "attrs>=26.1.0",
+    "httpx>=0.29.0",
+    "markdown>=3.11.4",
+    "playwright>=1.65.3",
+    "pypdf>=7.3.1",
+    "python-jobspy>=1.5.0",
+    "pyyaml>=6.0.4",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+python_files = ["*_test.py"]
+markers = ["chromium: the test needs an installed Chromium"]

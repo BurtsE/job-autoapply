@@ -1,0 +1,24 @@
+# Short answers used to fill application forms. Copy to data/form_answers.yaml.
+first_name: Jane
+last_name: Doe
+email: jane.doe@example.com
+phone: "+00 000 000 000"
+linkedin_url: https://www.linkedin.com/in/janedoe
+github_url: https://github.com/janedoe
+website: https://janedoe.example.com
+current_city: Amsterdam
+current_country: Netherlands
+citizenship: Exampleland
+needs_visa_sponsorship_where_visa_needed: "Yes"
+needs_visa_sponsorship_where_no_visa_needed: "No"
+willing_to_relocate: "Yes"
+willing_to_travel: "Yes, up to 10%"
+remote_ok: "Yes"
+notice_period: 1 month
+earliest_start_date: 1 month after the offer
+salary_expectations_note: Open to discuss, based on the total package
+how_did_you_hear: Company careers page
+eeo_answer: Prefer not to say
+english_level: Fluent (C1)
+years_of_experience: 8
+field_of_study: Computer Science

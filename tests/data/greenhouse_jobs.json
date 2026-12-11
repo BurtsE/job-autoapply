@@ -1,0 +1,29 @@
+{
+  "jobs": [
+    {
+      "id": 4001,
+      "title": "Senior Backend Engineer",
+      "location": {"name": "Berlin, Germany"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4001",
+      "content": "&lt;p&gt;We build &lt;strong&gt;payments&lt;/strong&gt; &amp;amp; billing.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;Python&lt;/li&gt;&lt;li&gt;SQL&lt;/li&gt;&lt;/ul&gt;&lt;p&gt;We do not offer visa sponsorship.&lt;/p&gt;",
+      "updated_at": "2026-12-05T10:15:30-05:00",
+      "first_published": "2026-11-20T10:15:30-05:00"
+    },
+    {
+      "id": 4002,
+      "title": "Data Engineer",
+      "location": {"name": "Remote, Europe"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4002",
+      "content": "&lt;div&gt;Own our data pipelines.&lt;/div&gt;",
+      "updated_at": "2026-11-25T08:00:00-05:00"
+    },
+    {
+      "id": 4003,
+      "title": "Engineering Manager",
+      "location": {"name": "Amsterdam, Netherlands"},
+      "absolute_url": "https://boards.greenhouse.io/acme/jobs/4003",
+      "content": "&lt;p&gt;Lead a team of 6.&lt;/p&gt;",
+      "updated_at": "2026-12-01T12:30:00-05:00"
+    }
+  ]
+}

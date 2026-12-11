@@ -1,0 +1,90 @@
+{
+ "data": [
+  {
+   "id": "610925",
+   "benefits": "<div><!--block-->We want Acme to be the best place you've ever worked, somewhere you feel valued, supported and excited to grow. Here's what you get:</div><ul><li><!--block--><strong>Comprehensive healthcare:</strong> excellent medical, dental and vision coverage for you and your family</li><li><!--block--><strong>Unlimited holidays:</strong> take the time you need to rest and recharge",
+   "benefits_header": "What we offer",
+   "compensation": null,
+   "compensation_minimum": null,
+   "compensation_maximum": null,
+   "compensation_currency": null,
+   "compensation_frequency": null,
+   "compensation_visible": false,
+   "deadline_at": null,
+   "description": "<div><!--block-->Hi 👋 I'm Mountain, Head of Technical Success at Acme.<br><br>We build and sell software that helps in house recruitment teams attract, hire and onboard the right people. We're a team of about 100 across the UK, EU and US, with a mature product, strong product market fit and happy customers.<br>",
+   "employment_type": "full_time",
+   "employment_type_text": "Full Time",
+   "key_responsibilities": "<ul><li><!--block-->Build AI workflows, scripts and automations that take apart the repetitive work in careers site changes, bulk data jobs and onboarding, so the queue shrinks instead of grows</li><li><!--block-->Solve the technical problems that block customer facing teams, from API and integration work to data migrations and platform configuration</li></ul>",
+   "key_responsibilities_header": "What you'll do",
+   "reporting_to": "Head of Technical Success",
+   "skills_knowledge_expertise": "<ul><li><!--block-->Hands on technical work for customers across integrations, data, configuration and debugging, ideally at a B2B SaaS company</li><li><!--block-->Something you've built with AI and still rely on, such as a workflow, agent or automation that took real work off your plate, not a certificate or a tool you tried once</li></ul>",
+   "skills_knowledge_expertise_header": "What you'll bring",
+   "title": "Senior Technical Success Engineer",
+   "url": "https://acme.pinpointhq.com/en/postings/6fc547ee-7139-41eb-92c8-add28d89e8c5",
+   "path": "/en/postings/6fc547ee-7139-41eb-92c8-add28d89e8c5",
+   "workplace_type": "remote",
+   "workplace_type_text": "Fully remote",
+   "job": {
+    "id": "609522",
+    "requisition_id": "PIN-0415",
+    "department": {
+     "id": "79208",
+     "name": "Technical Success"
+    },
+    "division": null,
+    "structure_custom_group_one": null
+   },
+   "location": {
+    "id": "283",
+    "city": "London",
+    "name": "Remote",
+    "postal_code": null,
+    "province": "London",
+    "street_address": null
+   }
+  },
+  {
+   "id": "610926",
+   "benefits": "<div><!--block-->We want Acme to be the best place you've ever worked, somewhere you feel valued, supported and excited to grow. Here's what you get:</div><ul><li><!--block--><strong>Comprehensive healthcare:</strong> excellent medical, dental and vision coverage for you and your family</li><li><!--block--><strong>Unlimited holidays:</strong> take the time you need to rest and recharge",
+   "benefits_header": "What we offer",
+   "compensation": null,
+   "compensation_minimum": null,
+   "compensation_maximum": null,
+   "compensation_currency": null,
+   "compensation_frequency": null,
+   "compensation_visible": false,
+   "deadline_at": null,
+   "description": "<div><!--block-->Hi 👋 I'm Mountain, Head of Technical Success at Acme.<br><br>We build and sell software that helps in house recruitment teams attract, hire and onboard the right people. We're a team of about 100 across the UK, EU and US, with a mature product, strong product market fit and happy customers.<br>",
+   "employment_type": "full_time",
+   "employment_type_text": "Full Time",
+   "key_responsibilities": "<ul><li><!--block-->Build AI workflows, scripts and automations that take apart the repetitive work in careers site changes, bulk data jobs and onboarding, so the queue shrinks instead of grows</li><li><!--block-->Solve the technical problems that block customer facing teams, from API and integration work to data migrations and platform configuration</li></ul>",
+   "key_responsibilities_header": "What you'll do",
+   "reporting_to": "Head of Technical Success",
+   "skills_knowledge_expertise": "<ul><li><!--block-->Hands on technical work for customers across integrations, data, configuration and debugging, ideally at a B2B SaaS company</li><li><!--block-->Something you've built with AI and still rely on, such as a workflow, agent or automation that took real work off your plate, not a certificate or a tool you tried once</li></ul>",
+   "skills_knowledge_expertise_header": "What you'll bring",
+   "title": "Office Manager",
+   "url": "https://acme.pinpointhq.com/en/postings/11111111-2222-3333-4444-555555555555",
+   "path": "/en/postings/11111111-2222-3333-4444-555555555555",
+   "workplace_type": "onsite",
+   "workplace_type_text": "On-site",
+   "job": {
+    "id": "609522",
+    "requisition_id": "PIN-0415",
+    "department": {
+     "id": "79208",
+     "name": "Technical Success"
+    },
+    "division": null,
+    "structure_custom_group_one": null
+   },
+   "location": {
+    "id": "284",
+    "city": "Berlin",
+    "name": "Berlin office",
+    "postal_code": null,
+    "province": "Berlin",
+    "street_address": null
+   }
+  }
+ ]
+}

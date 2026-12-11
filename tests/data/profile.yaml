@@ -1,0 +1,42 @@
+roles:
+  - Backend Engineer
+  - Data Engineer
+levels:
+  - senior
+  - lead
+title_keywords: [engineer, developer, backend, python, go]
+title_stop_words: [intern, junior, staff, manager]
+search_queries: [backend engineer, python developer]
+locations:
+  - country: Germany
+    country_code: de
+    aliases: [Berlin, Munich]
+    visa_needed: true
+    min_salary_gross: 80000
+  - city: Amsterdam
+    country_code: nl
+    visa_needed: true
+    min_salary_gross: null
+    currency: USD
+  - country: Portugal
+    visa_needed: false
+    min_salary_gross: 60000
+excluded_companies:
+  - Evil Corp
+excluded_industries:
+  - gambling
+target_companies:
+  - name: Acme
+    source:
+      ats: greenhouse
+      slug: acme
+  - name: Globex
+    source:
+      ats: ashby
+      slug: globex
+  - name: Initech
+    source:
+      ats: oracle_recruiting_cloud
+      site: initech-careers
+  - name: Hooli
+    source: null

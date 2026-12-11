@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the job auto-apply board discovery every night
+
+[Timer]
+# One hour before the night run; no random delay and no catch-up, so it never overlaps that run.
+OnCalendar=*-*-* 01:00:00 UTC
+Persistent=false
+
+[Install]
+WantedBy=timers.target

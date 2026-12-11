@@ -1,0 +1,67 @@
+# Example profile. Copy it to data/profile.yaml and change it to fit you.
+
+# Job titles you look for.
+roles:
+  - Backend Engineer
+  - Software Engineer
+
+# Seniority levels you accept.
+levels:
+  - middle
+  - senior
+
+# Text searches sent to the job boards that have a search.
+search_queries:
+  - backend engineer python
+  - software engineer golang
+
+# A job title must contain one of these words to pass the first filter.
+title_keywords:
+  - backend
+  - software engineer
+  - python
+  - golang
+
+# A job title with one of these words is dropped.
+title_stop_words:
+  - frontend
+  - intern
+  - manager
+  - sales
+
+# Skip companies with fewer employees than this.
+min_company_employees: 150
+
+# Companies you never want to apply to.
+excluded_companies: []
+
+# Companies whose job boards are checked directly.
+# "source" tells which ATS and which board name to read; null means no known board.
+target_companies:
+  - name: Example Corp
+    source:
+      ats: greenhouse
+      slug: examplecorp
+  - name: Another Example Ltd
+    source: null
+
+# Where you want to work. Mark the most wanted place with priority.
+locations:
+  - country: Netherlands
+    country_code: nl
+    priority: true
+    aliases: [Amsterdam, Rotterdam]
+    # The company must sponsor a visa for you here.
+    visa_needed: true
+    # Lowest yearly gross salary you accept, in the currency below (EUR by default).
+    min_salary_gross: 90000
+  - country: Germany
+    country_code: de
+    aliases: [Berlin, Munich]
+    visa_needed: true
+    min_salary_gross: 85000
+  # A place can also be one city.
+  - city: London
+    country_code: gb
+    aliases: [United Kingdom, UK]
+    currency: GBP

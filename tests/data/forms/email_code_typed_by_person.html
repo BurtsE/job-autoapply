@@ -1,0 +1,33 @@
+<html><body>
+<input id="resume" type="file"><input id="name">
+<div id="code-step" hidden>
+  <p>A verification code was sent to jane@example.com. To submit your application, enter the 8-character code to confirm you're a human.</p>
+  <label>Security code</label>
+  <div id="code-inputs"><input type="text" maxlength="1" aria-label="Character 1"><input type="text" maxlength="1" aria-label="Character 2"><input type="text" maxlength="1" aria-label="Character 3"><input type="text" maxlength="1" aria-label="Character 4"><input type="text" maxlength="1" aria-label="Character 5"><input type="text" maxlength="1" aria-label="Character 6"><input type="text" maxlength="1" aria-label="Character 7"><input type="text" maxlength="1" aria-label="Character 8"></div>
+</div>
+<button type="submit" id="send">Submit application</button>
+<div id="result"></div>
+<script>
+const expectedCode = 'Ab3dE9fG';
+let step = 0;
+const enteredCode = () => [...document.querySelectorAll('#code-inputs input')].map((input) => input.value).join('');
+document.getElementById('send').addEventListener('click', (event) => {
+  event.preventDefault();
+  setTimeout(() => {
+    if (step === 0) {
+      step = 1;
+      document.getElementById('code-step').hidden = false;
+      // The person types the mailed code and clicks again
+      setTimeout(() => {
+        [...document.querySelectorAll('#code-inputs input')].forEach((input, index) => { input.value = expectedCode[index]; });
+        document.getElementById('send').click();
+      }, 1000);
+    } else if (enteredCode() === expectedCode) {
+      document.getElementById('result').textContent = 'Thank you for applying';
+    } else {
+      document.getElementById('result').textContent = 'Your form needs corrections. Missing entry for required field: Security code';
+    }
+  }, 200);
+});
+</script>
+</body></html>

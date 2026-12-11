@@ -1,0 +1,11 @@
+<html><body>
+<input id="resume" type="file"><input id="name" required>
+<button type="submit" id="send">Submit Application</button>
+<div id="result"></div>
+<script>
+document.getElementById('send').addEventListener('click', (event) => {
+  event.preventDefault();
+  setTimeout(() => { document.getElementById('result').textContent = 'Your form needs corrections. Missing entry for required field: Name'; }, 200);
+});
+</script>
+</body></html>

@@ -1,0 +1,10 @@
+[Unit]
+Description=Run the job auto-apply pipeline every day
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 UTC
+RandomizedDelaySec=30m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

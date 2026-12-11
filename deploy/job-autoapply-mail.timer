@@ -1,0 +1,10 @@
+[Unit]
+Description=Check the job mail every 30 minutes
+
+[Timer]
+# At minute 07 and 37 of every hour, away from the other timers.
+OnCalendar=*:07/30
+Persistent=false
+
+[Install]
+WantedBy=timers.target
