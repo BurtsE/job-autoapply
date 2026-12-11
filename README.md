@@ -25,21 +25,19 @@ report in Telegram.
 
 ```mermaid
 flowchart LR
-    sites["Job boards and<br/>aggregators"] --> run
-    gmail["Gmail"] --> mail
-    subgraph server["Your server"]
-        discovery["Board discovery<br/>01:00"] --> run["Night run<br/>02:00"]
-        mail["Mail watch<br/>every 30 min"]
-        autofill["Autofill server"]
-    end
-    run <--> llm["LLM"]
-    mail <--> llm
-    run --> plain["Forms without<br/>a captcha"]
-    run --> telegram["Telegram"]
-    mail --> telegram
-    telegram --> you["You: Chrome extension<br/>on the laptop"]
-    autofill --> you
-    you --> captcha["Forms with<br/>a captcha"]
+    sites("🌐 Job sites") --> server("🖥️ Your server<br/>runs every night")
+    server <--> llm("🧠 LLM")
+    server --> forms("📝 Simple forms<br/>sent for you")
+    server --> telegram("📨 Telegram<br/>report")
+    telegram --> you("💻 You + Chrome<br/>captcha forms")
+    classDef step fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+    classDef you fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef outside fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+    classDef done fill:#fef9c3,stroke:#ca8a04,color:#422006
+    class server,llm step
+    class you,telegram you
+    class sites outside
+    class forms done
 ```
 
 The night run reads jobs, asks the LLM, fills and sends simple forms, and reports to Telegram. It also reads e-mail
@@ -56,19 +54,19 @@ Three schedules run on the server (systemd timers, times in UTC):
 The night run:
 
 ```mermaid
-flowchart TD
-    collect["Collect new jobs"] --> rules(["Rules pass?<br/>title, location, salary"])
-    rules -- yes --> score(["LLM score at or<br/>above the threshold?"])
-    score -- yes --> size(["Company big enough?"])
-    size -- yes --> captcha(["Form with a captcha?<br/>Ashby, Lever, Workable"])
-    rules -- no --> rejected["Rejected"]
-    score -- no --> rejected
-    size -- no --> rejected
-    captcha -- no --> prepare["Tailor the CV,<br/>write the letter,<br/>plan the form answers,<br/>fact check"]
-    prepare --> submit["Fill the form in<br/>headless Chromium<br/>dry run: stop before Send<br/>auto: send"]
-    captcha -- yes --> handover["Prepare for the extension:<br/>Apply by hand list"]
-    submit --> report["Telegram report"]
+flowchart LR
+    collect("🔎 Collect<br/>new jobs") --> filter("🧹 Filter<br/>rules, LLM score,<br/>company size")
+    filter --> captcha{"Captcha?"}
+    captcha -- no --> prepare("✍️ CV, letter,<br/>form answers") --> send("🤖 Fill and send")
+    captcha -- yes --> handover("🧩 Ready for<br/>the extension")
+    send --> report("📨 Report")
     handover --> report
+    classDef step fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+    classDef you fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef outside fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+    class collect,filter,prepare,send step
+    class handover,report you
+    class captcha outside
 ```
 
 1. **Collect.** Reads new jobs from company job boards and from aggregators (see "Job sources").
@@ -123,54 +121,44 @@ for all of them.
 **On the server** (forms without a captcha), with Playwright and a headless Chromium:
 
 ```mermaid
-sequenceDiagram
-    participant Run as Night run
-    participant Page as Form page (Chromium)
-    participant LLM
-    participant Gmail
-    Run->>Page: open the form, decline the cookie notice
-    Run->>Page: read every visible field: label, type, required, options
-    Note over Run,Page: menus are opened to read their options
-    Run->>LLM: fields, your form answers, CV, letter, job text
-    LLM-->>Run: one action per field: fill, select, check, upload or skip
-    Note over Run: code drops actions that do not fit the field,<br/>never ticks a "no AI was used" box,<br/>fact-checks every typed text
-    Run->>Page: type texts, pick options, tick boxes, upload the CV and letter PDFs
-    alt a required field is still empty or a captcha shows
-        Run->>Run: the job goes to you (manual queue)
-    else dry run
-        Run->>Page: take a screenshot, stop before Send
-    else auto
-        Run->>Page: click Send
-        opt the form asks for an e-mail code
-            Run->>Gmail: read the code
-            Run->>Page: type the code
-        end
-        Run->>Page: look for the confirmation, an error or a captcha
-    end
+flowchart LR
+    open("🌐 Open the<br/>form page") --> read("🔍 Read the fields<br/>labels, types, options")
+    read --> plan("🧠 LLM plans<br/>an answer per field")
+    plan --> check("✅ Check<br/>facts and rules")
+    check --> fill("⌨️ Fill the fields,<br/>upload the PDFs")
+    fill --> send("📤 Send<br/>or stop in dry run")
+    classDef step fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+    classDef outside fill:#f8fafc,stroke:#94a3b8,color:#0f172a
+    classDef done fill:#fef9c3,stroke:#ca8a04,color:#422006
+    class open,read,fill step
+    class plan,check outside
+    class send done
 ```
+
+- The LLM gets the fields, your form answers, the CV, the letter and the job text. It returns one action per field:
+  type, select, tick, upload or skip.
+- The code drops an action that does not fit its field, never ticks a "no AI was used" box, and fact-checks every
+  typed text.
+- A required field that stays empty, or a captcha, sends the job to you.
+- In `auto` mode the tool clicks Send, types an e-mail code from Gmail when the form asks for one, and waits for the
+  confirmation. In `dry_run` mode it takes a screenshot and stops before Send.
 
 **In your browser** (forms with a captcha). The career sites of Ashby, Lever and Workable refuse a form sent from the
 server's browser, even when a person solved the captcha. So the night run prepares everything, and a Chrome extension
 fills the form in your own browser. The extension never touches the captcha and never presses Submit.
 
 ```mermaid
-sequenceDiagram
-    participant Run as Night run
-    participant You as You (Telegram)
-    participant Server as Autofill server
-    participant Ext as Chrome extension
-    participant Page as Form page
-    Run->>Run: CV, letter and a saved form plan
-    Run->>You: report line with a signed autofill link
-    You->>Server: open the link on the laptop
-    Server-->>You: redirect to the form page
-    You->>Page: the form opens
-    Ext->>Server: get the planned answers and the files
-    Ext->>Page: find each field by its label and fill it
-    Ext->>You: banner: filled fields and the ones left for you
-    You->>Page: solve the captcha, press Submit
-    Ext->>Server: the confirmation appeared: sent
-    Server->>You: short Telegram line, files deleted
+flowchart LR
+    link("📨 Link in<br/>the report") --> page("🌐 The form opens<br/>in your Chrome")
+    page --> fill("🧩 The extension<br/>fills the fields")
+    fill --> you("🙋 You solve the captcha<br/>and press Submit")
+    you --> saved("✅ The server<br/>marks it sent")
+    classDef step fill:#eef2ff,stroke:#6366f1,color:#1e1b4b
+    classDef you fill:#ecfdf5,stroke:#10b981,color:#064e3b
+    classDef done fill:#fef9c3,stroke:#ca8a04,color:#422006
+    class link,page,fill step
+    class you you
+    class saved done
 ```
 
 The extension finds a field by the label you see, not by its id, because its browser shows the page with other ids
