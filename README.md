@@ -23,6 +23,28 @@ report in Telegram.
 
 ## How it works
 
+```mermaid
+flowchart LR
+    sites["Job boards and<br/>aggregators"] --> run
+    gmail["Gmail"] --> mail
+    subgraph server["Your server"]
+        discovery["Board discovery<br/>01:00"] --> run["Night run<br/>02:00"]
+        mail["Mail watch<br/>every 30 min"]
+        autofill["Autofill server"]
+    end
+    run <--> llm["LLM"]
+    mail <--> llm
+    run --> plain["Forms without<br/>a captcha"]
+    run --> telegram["Telegram"]
+    mail --> telegram
+    telegram --> you["You: Chrome extension<br/>on the laptop"]
+    autofill --> you
+    you --> captcha["Forms with<br/>a captcha"]
+```
+
+The night run reads jobs, asks the LLM, fills and sends simple forms, and reports to Telegram. It also reads e-mail
+codes from Gmail. The autofill server gives the prepared answers to the Chrome extension for forms with a captcha.
+
 Three schedules run on the server (systemd timers, times in UTC):
 
 | When | What |
@@ -32,6 +54,22 @@ Three schedules run on the server (systemd timers, times in UTC):
 | every 30 min | **Mail watch.** Reads new Gmail mail and tells you in Telegram when a real person from the hiring side writes to you. Job board noise and rejections stay quiet. |
 
 The night run:
+
+```mermaid
+flowchart TD
+    collect["Collect new jobs"] --> rules(["Rules pass?<br/>title, location, salary"])
+    rules -- yes --> score(["LLM score at or<br/>above the threshold?"])
+    score -- yes --> size(["Company big enough?"])
+    size -- yes --> captcha(["Form with a captcha?<br/>Ashby, Lever, Workable"])
+    rules -- no --> rejected["Rejected"]
+    score -- no --> rejected
+    size -- no --> rejected
+    captcha -- no --> prepare["Tailor the CV,<br/>write the letter,<br/>plan the form answers,<br/>fact check"]
+    prepare --> submit["Fill the form in<br/>headless Chromium<br/>dry run: stop before Send<br/>auto: send"]
+    captcha -- yes --> handover["Prepare for the extension:<br/>Apply by hand list"]
+    submit --> report["Telegram report"]
+    handover --> report
+```
 
 1. **Collect.** Reads new jobs from company job boards and from aggregators (see "Job sources").
 2. **Filter by rules.** Title words, location, salary per location, excluded companies. Rules are cheap, so they run
@@ -74,6 +112,70 @@ browser, and you send them.
 
 Switch on a new form system while `SUBMIT_MODE=dry_run`: add it to `AUTO_SUBMIT_SOURCES`, and the next run prepares
 and fills its forms but sends nothing. Check the screenshots and answers in the report zip before you switch to `auto`.
+
+## How form filling works
+
+There is no API for sending applications: the submit APIs of the job systems need the company's own key. So the tool
+works like a person. It opens the real HTML page of the form in a browser, reads the fields, and fills them. Only the
+form link and the "application sent" check know about a specific job system; the reading and the filling are the same
+for all of them.
+
+**On the server** (forms without a captcha), with Playwright and a headless Chromium:
+
+```mermaid
+sequenceDiagram
+    participant Run as Night run
+    participant Page as Form page (Chromium)
+    participant LLM
+    participant Gmail
+    Run->>Page: open the form, decline the cookie notice
+    Run->>Page: read every visible field: label, type, required, options
+    Note over Run,Page: menus are opened to read their options
+    Run->>LLM: fields, your form answers, CV, letter, job text
+    LLM-->>Run: one action per field: fill, select, check, upload or skip
+    Note over Run: code drops actions that do not fit the field,<br/>never ticks a "no AI was used" box,<br/>fact-checks every typed text
+    Run->>Page: type texts, pick options, tick boxes, upload the CV and letter PDFs
+    alt a required field is still empty or a captcha shows
+        Run->>Run: the job goes to you (manual queue)
+    else dry run
+        Run->>Page: take a screenshot, stop before Send
+    else auto
+        Run->>Page: click Send
+        opt the form asks for an e-mail code
+            Run->>Gmail: read the code
+            Run->>Page: type the code
+        end
+        Run->>Page: look for the confirmation, an error or a captcha
+    end
+```
+
+**In your browser** (forms with a captcha). The career sites of Ashby, Lever and Workable refuse a form sent from the
+server's browser, even when a person solved the captcha. So the night run prepares everything, and a Chrome extension
+fills the form in your own browser. The extension never touches the captcha and never presses Submit.
+
+```mermaid
+sequenceDiagram
+    participant Run as Night run
+    participant You as You (Telegram)
+    participant Server as Autofill server
+    participant Ext as Chrome extension
+    participant Page as Form page
+    Run->>Run: CV, letter and a saved form plan
+    Run->>You: report line with a signed autofill link
+    You->>Server: open the link on the laptop
+    Server-->>You: redirect to the form page
+    You->>Page: the form opens
+    Ext->>Server: get the planned answers and the files
+    Ext->>Page: find each field by its label and fill it
+    Ext->>You: banner: filled fields and the ones left for you
+    You->>Page: solve the captcha, press Submit
+    Ext->>Server: the confirmation appeared: sent
+    Server->>You: short Telegram line, files deleted
+```
+
+The extension finds a field by the label you see, not by its id, because its browser shows the page with other ids
+than the server's browser. It types with the page's own events, so React forms accept the value. If it misses a
+confirmation, press "I sent it" in the banner.
 
 ## What you need
 
