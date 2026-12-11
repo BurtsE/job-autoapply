@@ -63,6 +63,9 @@ Locations marked as `priority` in the profile go first in steps 5 and 6, before 
 
 ### Which forms the server fills
 
+For now the server sends only to form systems without a captcha. Forms with a captcha are filled in your own
+browser, and you send them.
+
 | Form system | What happens |
 |---|---|
 | Greenhouse, Teamtailor, Breezy HR, Manatal | Prepared and filled by the server when listed in `AUTO_SUBMIT_SOURCES`, and sent in `auto` mode. Greenhouse also needs the Gmail settings for its e-mail code. |
@@ -77,7 +80,7 @@ and fills its forms but sends nothing. Check the screenshots and answers in the 
 | What | Why | Required |
 |---|---|---|
 | A Linux server with systemd that is always on | Runs the timers. 1 CPU, 1 GB of RAM with some swap and a few GB of free disk are enough: every service has a memory limit, and only one browser page is open at a time. | yes |
-| A Claude subscription (Pro or Max) and the Claude Code CLI | All LLM calls go through the `claude` CLI with your subscription token, so there is no cost per call. The calls share the subscription limits with your own Claude use: a run that starts after heavy use of the same account scores nothing. | yes |
+| An LLM | Scores jobs and writes the texts. Pick one with `LLM_PROVIDER` (see "Choose the LLM"). | yes |
 | A Telegram bot | Reports and notifications. Create a bot with @BotFather, send `/start` to it, then run `scripts/telegram_chat_id.sh` to find your chat id. | yes |
 | A Gmail account with IMAP and an app password | The e-mail code step of Greenhouse forms and the mail watch. Without it, such forms wait and the mail watch does not run. | no |
 | An Adzuna app id and key | One more job source (free at developer.adzuna.com). | no |
@@ -104,8 +107,8 @@ form only when it can answer every required question from your files.
 
 ## Getting started
 
-Try it on your own computer first. It needs Linux or macOS, Python 3.11+, [uv](https://docs.astral.sh/uv/) and the
-`claude` CLI.
+Try it on your own computer first. It needs Linux or macOS, Python 3.11+, [uv](https://docs.astral.sh/uv/) and an
+LLM (see "Choose the LLM").
 
 1. Install the dependencies and the browser:
 
@@ -120,8 +123,8 @@ Try it on your own computer first. It needs Linux or macOS, Python 3.11+, [uv](h
    mkdir data && cp examples/* data/
    ```
 
-3. Run `claude setup-token` and put the token into `data/secrets.env`, which you create from
-   `deploy/secrets.env.example`. Add the Telegram bot token and chat id.
+3. Create `data/secrets.env` from `deploy/secrets.env.example`. Fill in the LLM settings and the Telegram bot token
+   and chat id.
 4. Run `scripts/run.sh`. The first run collects jobs, so it takes a while. Check the report in Telegram and the files
    in `data/applications/`.
 
@@ -147,13 +150,37 @@ Set them in `data/secrets.env`. Durations are in seconds. The full list with def
 | `MAX_SCORES_PER_RUN` | 100 | Jobs scored per run. |
 | `MAX_PREPARES_PER_RUN` | 10 | Jobs prepared (CV, letter, form) per run. |
 | `MAX_HAND_OVERS_PER_RUN` | 5 | Captcha jobs prepared for you per run. |
-| `CLAUDE_MODEL` | `opus` | Writes the CV, the letter and the form answers; estimates the company size. |
-| `CLAUDE_SCORE_MODEL` | `haiku` | Scores the jobs. |
-| `CLAUDE_MAIL_MODEL` | `sonnet` | Sorts the mail. |
+| `LLM_PROVIDER`, `LLM_MODEL`, ... | `claude_cli` | The LLM; see "Choose the LLM". |
 | `MAIL_SUMMARY_LANGUAGE` | English | The language of the one-line mail summary in Telegram. |
 | `PHONE_ASSIST_BASE_URL`, `PHONE_ASSIST_SECRET` | empty | The public address of the server and the key that signs the autofill links. Both are needed for the extension. |
 
-Each LLM call uses your subscription limits, so raise the per-run limits slowly.
+Each LLM call uses your subscription limits or costs money, so raise the per-run limits slowly.
+
+## Choose the LLM
+
+All LLM calls go through one small layer, so the provider is a setting. Every call asks for a JSON answer that
+follows a schema, so the model must support structured output.
+
+**`LLM_PROVIDER=claude_cli`** (default). The tool runs the `claude` CLI (Claude Code) in print mode with your Claude
+subscription (Pro or Max). There is no cost per call, but the calls share the subscription limits with your own
+Claude use: a run that starts after heavy use of the same account scores nothing. Run `claude setup-token` and put the
+token into `CLAUDE_CODE_OAUTH_TOKEN`. Do not set `ANTHROPIC_API_KEY`: with it, the CLI bills the API instead.
+
+**`LLM_PROVIDER=openai_compatible`**. Any chat completions API in the OpenAI format: OpenAI, OpenRouter, Gemini,
+Mistral, the Anthropic API, or a local server such as Ollama, vLLM or LM Studio. Set `LLM_BASE_URL` (for example
+`https://api.openai.com/v1` or `http://localhost:11434/v1`), `LLM_API_KEY` (leave it empty for a local server
+without keys) and `LLM_MODEL`.
+
+| Setting | Default with `claude_cli` | Default with `openai_compatible` | Used for |
+|---|---|---|---|
+| `LLM_MODEL` | `opus` | none, required | The CV, the letter, the form answers, the company size. Pick a strong model. |
+| `LLM_SCORE_MODEL` | `haiku` | `LLM_MODEL` | Scoring, the most calls. A cheap model is fine. |
+| `LLM_MAIL_MODEL` | `sonnet` | `LLM_MODEL` | Sorting the mail. |
+| `LLM_COMMAND` | `claude` | not used | The CLI command. |
+| `LLM_TIMEOUT_SECONDS` | 300 | 300 | One call. |
+
+A wrong provider name, or `openai_compatible` without `LLM_MODEL` and `LLM_BASE_URL`, stops the start at once. A rate
+limit (HTTP 429) of the API stops the LLM work of the run, like the subscription limit of the CLI.
 
 ## Commands
 

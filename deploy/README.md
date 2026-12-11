@@ -11,7 +11,7 @@ One-time setup (as root):
    `secrets.env`.
    `chown -R jobs:jobs /opt/job-autoapply` and `chmod 600 /opt/job-autoapply/data/secrets.env`.
    Start from the files in `examples/`; the comments in `examples/profile.yaml` explain each key.
-3. As user `jobs`: install uv and the Claude Code CLI, then in `/opt/job-autoapply` run
+3. As user `jobs`: install uv (and the Claude Code CLI for the default LLM provider), then in `/opt/job-autoapply` run
    `uv sync --frozen` and `uv run playwright install chromium`.
    As root: `/opt/job-autoapply/.venv/bin/playwright install-deps chromium` (system libraries;
    root has no `uv`).
@@ -72,7 +72,7 @@ each. Apply from the link, or send them from your laptop in a visible browser, w
 A Greenhouse form that shows a visible challenge after the click also goes to the manual queue.
 
 One-time on the laptop (in the repo): `uv sync` and `uv run playwright install chromium`. Keep `data/profile.yaml`,
-`data/cv.md`, `data/answers.md`, `data/projects.md`, `data/form_answers.yaml` and `data/secrets.env` there (the Claude token is needed).
+`data/cv.md`, `data/answers.md`, `data/projects.md`, `data/form_answers.yaml` and `data/secrets.env` there (the LLM settings are needed).
 You need `ssh`/`rsync` access to the server and `sudo -u jobs` there.
 
 Run: `scripts/assist.sh` (or `scripts/assist.sh --limit 5`). Set `ASSIST_SERVER` to the ssh host of the server first.
@@ -163,7 +163,7 @@ over several nights.
 `python -m job_autoapply check-mail` reads the new Gmail inbox mail (the last 14 days), asks the LLM which mails
 matter, and sends one Telegram message for each mail from a real person (HR, a recruiter, a hiring manager) or about
 the next step of an application. It needs `GMAIL_IMAP_USER` and `GMAIL_APP_PASSWORD` in `secrets.env`; the model is
-`CLAUDE_MAIL_MODEL` (default `sonnet`). Install the timer (as root):
+`LLM_MAIL_MODEL`. Install the timer (as root):
 `cp job-autoapply-mail.service job-autoapply-mail.timer /etc/systemd/system/`, then
 `systemctl daemon-reload && systemctl enable --now job-autoapply-mail.timer`. It has its own lock, so two checks never
 overlap, and it ends quietly while the night run is active, so it never makes the night run skip.

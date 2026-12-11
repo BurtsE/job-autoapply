@@ -33,6 +33,11 @@ class JobStatus(enum.StrEnum):
     SENT = 'sent'
 
 
+class LlmProvider(enum.StrEnum):
+    CLAUDE_CLI = 'claude_cli'
+    OPENAI_COMPATIBLE = 'openai_compatible'
+
+
 class SubmitMode(enum.StrEnum):
     OFF = 'off'
     DRY_RUN = 'dry_run'

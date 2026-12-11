@@ -10,7 +10,7 @@ MAX_URL_CHARACTERS = 300
 SEPARATOR = ' · '
 AUTOFILL_LINK_TEXT = '✍️ autofill'
 
-LLM_LIMIT_REASON = 'Claude limit reached'
+LLM_LIMIT_REASON = 'LLM limit reached'
 LLM_ERRORS_REASON = 'LLM errors'
 DAILY_CAP_REASON = 'daily cap reached'
 BELOW_THRESHOLD_REASON = 'no jobs above the score threshold'

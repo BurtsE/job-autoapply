@@ -10,7 +10,7 @@ Group=jobs
 WorkingDirectory=/opt/job-autoapply
 # Secrets and personal settings (SUBMIT_MODE, AUTO_SUBMIT_SOURCES, PHONE_ASSIST_BASE_URL, ...) are in secrets.env.
 EnvironmentFile=/opt/job-autoapply/data/secrets.env
-# The CLI must use the subscription token, never a paid API key or another provider.
+# With the claude CLI provider, the CLI must use the subscription token, never a paid API key or another provider.
 UnsetEnvironment=ANTHROPIC_API_KEY ANTHROPIC_AUTH_TOKEN ANTHROPIC_BASE_URL CLAUDE_CODE_USE_BEDROCK CLAUDE_CODE_USE_VERTEX
 Environment=PYTHONUNBUFFERED=1
 # Fewer glibc arenas in threaded code: less unused memory is kept.

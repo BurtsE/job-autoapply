@@ -1272,7 +1272,7 @@ def test_cap_counts_the_jobs_tried_so_a_failed_one_uses_a_slot(job_store, captch
 def test_failed_tailoring_leaves_the_captcha_job_scored_and_counts_as_an_llm_failure(
     job_store, captcha_sources, phone_flow, hand_over
 ):
-    """Checks that a Claude limit during the night preparation stops the run's LLM work like in the prepare stage."""
+    """Checks that an LLM limit during the night preparation stops the run's LLM work like in the prepare stage."""
     # given
     _add_scored_job(job_store, company='Globex', source=models.SourceKind.ASHBY, score=90)
     summary = run_command.RunSummary()

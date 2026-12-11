@@ -44,15 +44,20 @@ after every run.
   memory. The job runs as a systemd timer with a hard memory limit, so if the
   browser uses too much memory, only this job is killed. Only one browser page
   is open at a time.
-- **LLM through the Claude Code CLI on a subscription.** The tool calls the
-  unmodified `claude` CLI in print mode with a JSON schema, so it uses the
-  owner's subscription and costs nothing per call. The terms allow a
-  subscription only with the CLI itself, not with the API or Agent SDK, so all
-  LLM calls go through one small layer. Moving to an API key later changes only
-  that layer. Traps: if `ANTHROPIC_API_KEY` is set, the CLI bills the API
-  instead of the subscription; bare mode ignores the subscription token. The
-  job shares the subscription limits with the owner's own work, so it should
-  run at night and keep calls few.
+- **The LLM provider is a setting.** All LLM calls go through one small layer with one method: a prompt and a JSON
+  schema in, a JSON object out. Two providers implement it.
+  - The default runs the unmodified `claude` CLI in print mode with a JSON schema, so it uses a Claude subscription
+    and costs nothing per call. The terms allow a subscription only with the CLI itself, not with the API or Agent
+    SDK. Traps: if `ANTHROPIC_API_KEY` is set, the CLI bills the API instead of the subscription; bare mode ignores
+    the subscription token. The job shares the subscription limits with the owner's own work, so it should run at
+    night and keep calls few.
+  - The other speaks the OpenAI chat completions format, which almost every API and local model server offers. It
+    asks for a JSON schema response format. Not every server enforces the schema, so the layer checks that the
+    answer is a JSON object with the required top-level keys; the callers read those keys directly. A 429 becomes an
+    error with the word "limit", so it stops the run's LLM work like the subscription limit.
+  - The model names of the CLI (opus, haiku, sonnet) are its defaults. An API has no common names, so with it one
+    model setting is required and the scoring and mail models fall back to it. A half-set API provider stops the
+    start, because otherwise every LLM call of the night would fail.
 - **No LinkedIn automation.** LinkedIn terms forbid it, and accounts get
   limited or banned. The tool only prepares messages. The person sends every
   LinkedIn message by hand.
@@ -287,7 +292,7 @@ Visa sponsorship matters: for locations that need a visa, a job that says
   decides on it (rejected by rules, rejected after scoring, or scored). If a
   later step fails, the job is picked up again on the next run.
 - A run scores at most a set number of jobs, and stops scoring after several
-  LLM failures in a row, because the subscription limit is likely hit. Failed
+  LLM failures in a row, because the LLM limit is likely hit. Failed
   and skipped jobs stay pending.
 - The title rule matches whole words, ignoring case, so "intern" does not match
   "internal".
@@ -308,7 +313,7 @@ Visa sponsorship matters: for locations that need a visa, a job that says
   location is rejected, but only when the currencies are equal and the period
   is yearly. A salary that a source only guessed is ignored. Everything else is
   unknown, so the job stays.
-- The LLM call runs the CLI with no tools and no permission prompts, and
+- The CLI provider runs the CLI with no tools and no permission prompts, and
   without any API key, token, base URL or alternative provider switch in its
   environment, so it never bills anything but the subscription.
 
@@ -471,7 +476,7 @@ Visa sponsorship matters: for locations that need a visa, a job that says
   many need a look (the rest of the manual queue: failures, unknown questions, fact check); "nothing sent" with one
   short reason; or "run failed" with the error class. A run with hand-overs and nothing sent has a headline about the
   hand-overs, not "nothing sent". The reason is picked from what happened:
-  the Claude limit, other repeated LLM errors, the daily cap, scored jobs that were all below the threshold, else
+  the LLM limit, other repeated LLM errors, the daily cap, scored jobs that were all below the threshold, else
   no new matches. The limit is recognised by the word "limit" in the LLM error text.
 - The body has only sections that are not empty, split by blank lines: sent (or filled) jobs, one line each with
   the company as the link and a short title; the hand-overs, same line shape and no reason, since the reason is always
@@ -786,7 +791,7 @@ browser. Hiding the automation would be the same kind of bypass as solving the c
   letter, and a form plan. Only a few, because each one costs several LLM calls and the person can send only a handful
   of forms in a morning anyway. The cap counts the jobs tried, not the jobs handed over, so a job that fails does not
   buy extra LLM work. Preparation follows the same failure rules as the normal prepare stage (failures in a row, the
-  Claude limit, the run deadline). The company cooldown and vacancy checks run before any LLM work.
+  LLM limit, the run deadline). The company cooldown and vacancy checks run before any LLM work.
 - **The saved plan.** The form is opened without a visible window, read, and planned with the same steps and checks as
   a real fill, but nothing is filled, no captcha is looked for and nothing is clicked. The plan is saved next to the job
   files. A form that cannot be planned (a required question has no answer, a fact check fails, the page is no form)

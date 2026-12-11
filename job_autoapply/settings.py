@@ -16,10 +16,18 @@ DB_PATH = pathlib.Path(_env('DB_PATH', str(DATA_DIR / 'state.sqlite3')))
 CV_LATEX_DIR = pathlib.Path(_env('CV_LATEX_DIR', str(DATA_DIR / 'cv_latex')))
 CV_LATEX_COMMAND = _env('CV_LATEX_COMMAND', 'tectonic')
 CV_LATEX_TIMEOUT_SECONDS = float(_env('CV_LATEX_TIMEOUT_SECONDS', '120'))
-CLAUDE_COMMAND = _env('CLAUDE_COMMAND', 'claude')
-CLAUDE_MODEL = _env('CLAUDE_MODEL', 'opus')
-CLAUDE_SCORE_MODEL = _env('CLAUDE_SCORE_MODEL', 'haiku')
-CLAUDE_MAIL_MODEL = _env('CLAUDE_MAIL_MODEL', 'sonnet')
+LLM_PROVIDER = models.LlmProvider(_env('LLM_PROVIDER', models.LlmProvider.CLAUDE_CLI))
+# The claude CLI knows these model names; an API has no common names, so there LLM_MODEL must be set
+_USES_CLAUDE_CLI = LLM_PROVIDER == models.LlmProvider.CLAUDE_CLI
+LLM_MODEL = _env('LLM_MODEL', 'opus' if _USES_CLAUDE_CLI else '')
+LLM_SCORE_MODEL = _env('LLM_SCORE_MODEL', 'haiku' if _USES_CLAUDE_CLI else LLM_MODEL)
+LLM_MAIL_MODEL = _env('LLM_MAIL_MODEL', 'sonnet' if _USES_CLAUDE_CLI else LLM_MODEL)
+LLM_COMMAND = _env('LLM_COMMAND', 'claude')
+# The OpenAI-compatible API, for example https://api.openai.com/v1 or http://localhost:11434/v1
+LLM_BASE_URL = _env('LLM_BASE_URL', '')
+LLM_API_KEY = _env('LLM_API_KEY', '')
+if not _USES_CLAUDE_CLI and not (LLM_MODEL and LLM_BASE_URL):
+    raise ValueError("the openai_compatible provider needs LLM_MODEL and LLM_BASE_URL")
 # The language of the one-line summary in a mail notification
 MAIL_SUMMARY_LANGUAGE = _env('MAIL_SUMMARY_LANGUAGE', 'English')
 LLM_TIMEOUT_SECONDS = float(_env('LLM_TIMEOUT_SECONDS', '300'))

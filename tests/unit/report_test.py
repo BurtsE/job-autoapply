@@ -84,7 +84,7 @@ def test_failed_run_headline_shows_the_error_class(auto_mode):
 @pytest.mark.parametrize(
     ('summary', 'reason'),
     [
-        (run_command.RunSummary(llm_limit_reached=True, llm_stopped=True, daily_cap_reached=True), 'Claude limit reached'),
+        (run_command.RunSummary(llm_limit_reached=True, llm_stopped=True, daily_cap_reached=True), 'LLM limit reached'),
         (run_command.RunSummary(llm_stopped=True), 'LLM errors'),
         (run_command.RunSummary(daily_cap_reached=True), 'daily cap reached'),
         (
