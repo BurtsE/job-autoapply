@@ -778,7 +778,7 @@ def run(
     summary.new_lead_count = collect_leads(profile=profile, job_store=job_store, client=client, sleep=sleep)
     log_phase_done(phase='collect_leads')
     summary.resolved = leads.resolve_pending(
-        job_store=job_store, client=client, sleep=sleep, limit=settings.MAX_RESOLVES_PER_RUN
+        profile=profile, job_store=job_store, client=client, sleep=sleep, limit=settings.MAX_RESOLVES_PER_RUN
     )
     log_phase_done(phase='resolve_leads')
     summary.new_companies_by_source = job_store.count_new_boards_by_source(since=started_at - NEW_COMPANIES_WINDOW)

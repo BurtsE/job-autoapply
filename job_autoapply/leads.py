@@ -7,8 +7,8 @@ import urllib.parse
 import attr
 import httpx
 
-from . import boards, models, safe_log, settings, store
-from .collectors import greenhouse
+from . import boards, job_filter, models, safe_log, settings, store
+from .collectors import ashby, greenhouse, lever
 
 log = logging.getLogger(__name__)
 
@@ -19,6 +19,16 @@ APPLY_WORD = 'apply'
 GREENHOUSE_JOB_ID_PARAM = 'gh_jid'
 SECOND_LEVEL_SUFFIXES = frozenset({'co', 'com'})
 MAX_SLUG_CANDIDATES = 3
+LEGAL_FORM_WORDS = frozenset(
+    {'ag', 'bv', 'gmbh', 'inc', 'limited', 'llc', 'ltd', 'nv', 'plc', 'sa', 'sarl', 'sas', 'se', 'sl', 'spa', 'srl'}
+)
+# Board lists asked for a company name; Lever keeps US and EU boards apart, so both are asked
+NAME_GUESS_APIS = (
+    (models.SourceKind.GREENHOUSE, boards.REGION_US, greenhouse.JOBS_URL),
+    (models.SourceKind.LEVER, boards.REGION_US, lever.JOBS_URL),
+    (models.SourceKind.LEVER, boards.REGION_EU, lever.EU_JOBS_URL),
+    (models.SourceKind.ASHBY, boards.REGION_US, ashby.JOBS_URL),
+)
 
 
 @attr.s(kw_only=True, auto_attribs=True)
@@ -99,8 +109,75 @@ def _board_with_job(job: models.Job, urls: list[str], client: httpx.Client) -> b
     return None
 
 
-def _look_up_employer(job: models.Job, client: httpx.Client) -> tuple[boards.Board | None, str]:
-    """Follow the link; return the board found in the redirects, the page or the job id, and the best apply link."""
+def _plain_text(text: str) -> str:
+    return re.sub(r'[^a-z0-9]', '', text.lower())
+
+
+def _company_slugs(company: str) -> list[str]:
+    """Guess the board names from the company name: as one word and with hyphens, without the legal form.
+
+    Single letters are dropped too, because they are the parts of forms like B.V. or S.L.
+    """
+    words = [
+        word for word in re.findall(r'[a-z0-9]+', company.lower()) if len(word) > 1 and word not in LEGAL_FORM_WORDS
+    ]
+    return list(dict.fromkeys(slug for slug in (''.join(words), '-'.join(words)) if slug))
+
+
+class BoardGuesser:
+    """Find the board of a company by its name; a posting with the same title on that board proves the guess.
+
+    Only jobs that pass the profile rules are looked up. The board lists are kept for the run, as one company often
+    has many leads.
+    """
+
+    def __init__(self, client: httpx.Client, profile: models.Profile):
+        self._client = client
+        self._profile = profile
+        self._titles: dict[tuple[models.SourceKind, str, str], set[str]] = {}
+
+    def board_for(self, job: models.Job) -> boards.Board | None:
+        title = _plain_text(job.title)
+        if not title or not job_filter.check(job=job, profile=self._profile).passed:
+            return None
+        for slug in _company_slugs(company=job.company):
+            for source, region, url in NAME_GUESS_APIS:
+                if title in self._board_titles(source=source, region=region, url=url, slug=slug):
+                    return boards.Board(source=source, slug=slug, region=region)
+        return None
+
+    def _board_titles(self, source: models.SourceKind, region: str, url: str, slug: str) -> set[str]:
+        key = (source, region, slug)
+        if key not in self._titles:
+            self._titles[key] = self._load_titles(source=source, url=url, slug=slug)
+        return self._titles[key]
+
+    def _load_titles(self, source: models.SourceKind, url: str, slug: str) -> set[str]:
+        """Return the posting titles of a board; a missing board or a failed request gives none, so the lead is kept."""
+        try:
+            response = self._client.get(url.format(slug=slug, skip=0, limit=lever.PAGE_SIZE))
+            data = response.json() if response.status_code == httpx.codes.OK else None
+        except (httpx.HTTPError, ValueError):
+            return set()
+        if source == models.SourceKind.LEVER:
+            return _posting_titles(postings=data, title_key='text')
+        return _posting_titles(postings=data.get('jobs') if isinstance(data, dict) else None, title_key='title')
+
+
+def _posting_titles(postings: object, title_key: str) -> set[str]:
+    """Return the plain titles of a board list; an answer of another shape gives none."""
+    if not isinstance(postings, list):
+        return set()
+    return {_plain_text(str(posting.get(title_key) or '')) for posting in postings if isinstance(posting, dict)}
+
+
+def _look_up_employer(
+    job: models.Job, client: httpx.Client, board_guesser: BoardGuesser
+) -> tuple[boards.Board | None, str]:
+    """Follow the link; return the board found in the redirects, the page, the job id or the company name.
+
+    Also return the best apply link.
+    """
     with client.stream('GET', job.apply_url, follow_redirects=True) as response:
         urls = [job.apply_url, *(str(step.url) for step in response.history), str(response.url)]
         for url in urls:
@@ -114,6 +191,8 @@ def _look_up_employer(job: models.Job, client: httpx.Client) -> tuple[boards.Boa
             apply_url = _external_apply_url(page=page, page_url=response.url) or apply_url
     if board is None:
         board = _board_with_job(job=job, urls=urls, client=client)
+    if board is None:
+        board = board_guesser.board_for(job=job)
     return board, apply_url
 
 
@@ -139,10 +218,15 @@ def _save_outcome(
 
 
 def resolve_pending(
-    job_store: store.JobStore, client: httpx.Client, sleep: collections.abc.Callable[[float], None], limit: int
+    profile: models.Profile,
+    job_store: store.JobStore,
+    client: httpx.Client,
+    sleep: collections.abc.Callable[[float], None],
+    limit: int,
 ) -> ResolveResult:
     """Look up the employer board of the newest leads, at most the limit; a lead with a network error stays pending."""
     result = ResolveResult()
+    board_guesser = BoardGuesser(client=client, profile=profile)
     has_requested = False
     for job in job_store.pending_leads(limit=limit):
         board = boards.board_from_url(url=job.apply_url)
@@ -151,7 +235,7 @@ def resolve_pending(
                 sleep(settings.RESOLVE_PAUSE_SECONDS)
             has_requested = True
             try:
-                board, apply_url = _look_up_employer(job=job, client=client)
+                board, apply_url = _look_up_employer(job=job, client=client, board_guesser=board_guesser)
                 job = attr.evolve(job, apply_url=apply_url)
             except (httpx.UnsupportedProtocol, httpx.InvalidURL, ValueError) as error:
                 log.warning("lead has a bad link job=%s error=%s", job.key, type(error).__name__)

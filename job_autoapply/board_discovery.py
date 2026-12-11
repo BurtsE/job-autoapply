@@ -395,7 +395,7 @@ def discover(
         result=result,
     )
     result.resolved = leads.resolve_pending(
-        job_store=job_store, client=client, sleep=sleep, limit=settings.DISCOVERY_MAX_RESOLVES
+        profile=profile, job_store=job_store, client=client, sleep=sleep, limit=settings.DISCOVERY_MAX_RESOLVES
     )
     return result
 

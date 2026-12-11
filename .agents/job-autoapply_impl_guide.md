@@ -197,6 +197,15 @@ board does not exist.
   is kept as a normal job; it can be filtered, scored and prepared, but it
   cannot be sent automatically. If the page has an obvious Apply link to
   another site, the kept job uses that link.
+- **Company board by name.** Some aggregators link only to their own job page and block requests from a server, so
+  the link never shows the employer. When the redirects, the page and the job id give no board, the resolver guesses
+  board names from the company name (as one word and with hyphens, without the legal form) and asks the public job
+  lists of Greenhouse, Lever (US and EU) and Ashby. A posting with the same title proves the guess. A board with the
+  same name but no such title is not used, because another company can have that name. A wrong guess can still
+  happen with a common title; it only adds a real board whose jobs pass the same rules and scoring as any board.
+  The lookup runs only for leads that pass the profile rules, and each board list is asked once per resolve call,
+  because one company (often an agency) has many leads. A failed or odd answer counts as no board, so the lead is
+  kept as a job and never stays pending.
 - **Greenhouse behind a company domain.** Many career sites run Greenhouse inside and show only their own
   domain, but their links carry a `gh_jid` job id. A job from the Greenhouse board API already keeps its board, so
   its form is the embedded board form. For an aggregator lead whose redirects and page show no board, the resolver

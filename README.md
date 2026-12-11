@@ -97,6 +97,9 @@ Locations marked as `priority` in the profile go first in steps 5 and 6, before 
 - **Aggregators:** Arbeitnow (no key), Adzuna (free key, personal use only) and the public search pages of Indeed,
   Glassdoor, LinkedIn and HelloWork (through the `python-jobspy` library). Adzuna searches only the profile
   locations with a `country_code`. The search pages work only for `nl`, `de`, `es`, `fr` and `gb` (HelloWork: `fr`).
+  An aggregator job often links only to the aggregator, and some aggregators block servers. Then the tool looks for
+  the company board on Greenhouse, Lever and Ashby by the company name. A board counts only if it has a job with the
+  same title.
 
 ### Which forms the server fills
 
