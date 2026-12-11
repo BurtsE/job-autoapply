@@ -147,6 +147,7 @@ def test_every_run_phase_logs_its_peak_memory(run, make_fake_llm, caplog):
         'phase=collect_leads',
         'phase=resolve_leads',
         'phase=collect_boards',
+        'phase=company_size_before_scoring',
         'phase=score',
         'phase=company_size',
         'phase=prepare',
@@ -1547,3 +1548,105 @@ def test_filled_job_of_a_small_company_is_rejected_before_it_is_sent(job_store, 
     # then
     assert job_store.with_status(statuses=[models.JobStatus.FILLED]) == []
     assert summary.rejected_count == 1
+
+
+def _add_pending_jobs(job_store, *companies: str) -> list[models.Job]:
+    jobs = [_job(company=company, external_id=str(number)) for number, company in enumerate(companies)]
+    job_store.add(jobs=jobs)
+    return jobs
+
+
+def _keep_jobs_of_big_companies(jobs, job_store, make_profile, fake_llm) -> tuple[list[models.Job], run_command.RunSummary]:
+    summary = run_command.RunSummary()
+    kept_jobs = run_command.keep_jobs_of_big_companies(
+        jobs=jobs,
+        profile=make_profile(min_company_employees=200),
+        job_store=job_store,
+        llm_client=fake_llm,
+        summary=summary,
+        deadline=run_deadline.RunDeadline(seconds=3600),
+    )
+    return kept_jobs, summary
+
+
+def test_every_waiting_job_of_a_small_company_is_rejected_before_scoring(job_store, make_profile, make_fake_llm):
+    """Checks that a small company costs one size answer and no score, even when it has many jobs."""
+    # given
+    jobs = _add_pending_jobs(job_store, 'Agency', 'Large', 'Agency', 'Agency')
+    fake_llm = make_fake_llm([], company_sizes=[_size_answer(Agency=30, Large=5000)])
+
+    # when
+    kept_jobs, summary = _keep_jobs_of_big_companies(jobs, job_store, make_profile, fake_llm)
+
+    # then
+    assert [job.company for job in kept_jobs] == ['Large']
+    assert summary.rejected_count == 3
+    assert job_store.job_state(job_key=jobs[0].key) == (models.JobStatus.REJECTED, 'company has about 30 employees')
+    assert len(_size_prompts(fake_llm)) == 1
+
+
+def test_company_without_a_size_answer_is_not_scored_and_waits(job_store, make_profile, make_fake_llm):
+    """Checks that a company the model left out is neither scored nor rejected, so the next run asks again."""
+    # given
+    jobs = _add_pending_jobs(job_store, 'Skipped', 'Large')
+    fake_llm = make_fake_llm([], company_sizes=[_size_answer(Large=5000)])
+
+    # when
+    kept_jobs, summary = _keep_jobs_of_big_companies(jobs, job_store, make_profile, fake_llm)
+
+    # then
+    assert [job.company for job in kept_jobs] == ['Large']
+    assert summary.rejected_count == 0
+    assert [job.company for job in job_store.pending()] == ['Skipped', 'Large']
+
+
+def test_size_questions_before_scoring_stop_at_the_per_run_cap(job_store, make_profile, make_fake_llm, monkeypatch):
+    """Checks that a long queue of new companies costs a few calls a night; the rest waits for the next run."""
+    # given
+    monkeypatch.setattr(run_command, 'MAX_COMPANIES_ASKED_BEFORE_SCORING', 2)
+    jobs = _add_pending_jobs(job_store, 'First', 'Second', 'Third')
+    fake_llm = make_fake_llm([], company_sizes=[_size_answer(First=5000, Second=5000)])
+
+    # when
+    kept_jobs, _ = _keep_jobs_of_big_companies(jobs, job_store, make_profile, fake_llm)
+
+    # then
+    [size_prompt] = _size_prompts(fake_llm)
+    assert 'Third' not in size_prompt
+    assert [job.company for job in kept_jobs] == ['First', 'Second']
+
+
+def test_company_with_a_stored_size_is_kept_without_a_question(job_store, make_profile, make_fake_llm):
+    """Checks that the size is asked once per company, also before scoring."""
+    # given
+    jobs = _add_pending_jobs(job_store, 'Large')
+    job_store.save_company_size(company='large', size=models.CompanySize(employees=5000, evidence='known'))
+    fake_llm = make_fake_llm([])
+
+    # when
+    kept_jobs, _ = _keep_jobs_of_big_companies(jobs, job_store, make_profile, fake_llm)
+
+    # then
+    assert _size_prompts(fake_llm) == []
+    assert [job.company for job in kept_jobs] == ['Large']
+
+
+def test_without_a_minimum_every_job_goes_to_scoring_without_size_questions(job_store, make_profile, make_fake_llm):
+    """Checks that a profile without a minimum skips the size check before scoring."""
+    # given
+    jobs = _add_pending_jobs(job_store, 'Small')
+    fake_llm = make_fake_llm([])
+
+    # when
+    kept_jobs = run_command.keep_jobs_of_big_companies(
+        jobs=jobs,
+        profile=make_profile(min_company_employees=None),
+        job_store=job_store,
+        llm_client=fake_llm,
+        summary=run_command.RunSummary(),
+        deadline=run_deadline.RunDeadline(seconds=3600),
+    )
+
+    # then
+    assert _size_prompts(fake_llm) == []
+    assert kept_jobs == jobs

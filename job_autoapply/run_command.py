@@ -116,6 +116,8 @@ class RunSummary:
 
 
 LLM_LIMIT_MARKER = 'limit'
+# Five calls of the main model at most; the companies after these wait for the next run
+MAX_COMPANIES_ASKED_BEFORE_SCORING = 5 * company_size.BATCH_SIZE
 
 
 def is_llm_limit_error(error: Exception) -> bool:
@@ -301,6 +303,55 @@ def save_company_sizes(
             job_store.save_company_size(company=company, size=size)
 
 
+def first_job_of_unknown_companies(jobs: list[models.Job], job_store: store.JobStore) -> list[models.Job]:
+    """Return one job of each company without a stored size, in the order of the jobs."""
+    known_sizes = job_store.company_sizes()
+    first_job_of_company: dict[str, models.Job] = {}
+    for job in jobs:
+        company = submit_command.normalize_company(name=job.company)
+        if company not in known_sizes:
+            first_job_of_company.setdefault(company, job)
+    return list(first_job_of_company.values())
+
+
+def keep_jobs_of_big_companies(
+    jobs: list[models.Job],
+    profile: models.Profile,
+    job_store: store.JobStore,
+    llm_client: llm.Llm,
+    summary: RunSummary,
+    deadline: run_deadline.RunDeadline,
+) -> list[models.Job]:
+    """Before scoring, ask the size of the next companies in line; reject the jobs of small ones, keep the others.
+
+    A company without an answer is neither scored nor rejected, so it waits for the next run.
+    """
+    min_employees = profile.min_company_employees
+    if min_employees is None:
+        return jobs
+    save_company_sizes(
+        min_employees=min_employees,
+        jobs=first_job_of_unknown_companies(jobs=jobs, job_store=job_store)[:MAX_COMPANIES_ASKED_BEFORE_SCORING],
+        job_store=job_store,
+        llm_client=llm_client,
+        summary=summary,
+        deadline=deadline,
+    )
+    sizes = job_store.company_sizes()
+    kept_jobs = []
+    for job in jobs:
+        size = sizes.get(submit_command.normalize_company(name=job.company))
+        if size is None:
+            continue
+        reason = company_size.too_small_reason(size=size, min_employees=min_employees)
+        if reason is None:
+            kept_jobs.append(job)
+        else:
+            job_store.mark_rejected(job=job, reason=reason)
+            summary.rejected_count += 1
+    return kept_jobs
+
+
 def check_company_sizes(
     profile: models.Profile,
     job_store: store.JobStore,
@@ -313,15 +364,9 @@ def check_company_sizes(
     if min_employees is None:
         return
     jobs = waiting_jobs(job_store=job_store)
-    known_sizes = job_store.company_sizes()
-    first_job_of_company: dict[str, models.Job] = {}
-    for job in jobs:
-        company = submit_command.normalize_company(name=job.company)
-        if company not in known_sizes:
-            first_job_of_company.setdefault(company, job)
     save_company_sizes(
         min_employees=min_employees,
-        jobs=list(first_job_of_company.values()),
+        jobs=first_job_of_unknown_companies(jobs=jobs, job_store=job_store),
         job_store=job_store,
         llm_client=llm_client,
         summary=summary,
@@ -751,6 +796,10 @@ def run(
             job for job in kept_jobs if submit_command.normalize_company(name=job.company) not in cooled_companies
         ]
     )
+    kept_jobs = keep_jobs_of_big_companies(
+        jobs=kept_jobs, profile=profile, job_store=job_store, llm_client=llm_client, summary=summary, deadline=deadline
+    )
+    log_phase_done(phase='company_size_before_scoring')
     failures_in_row = score_jobs(
         jobs=kept_jobs,
         profile=profile,

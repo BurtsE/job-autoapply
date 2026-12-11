@@ -550,10 +550,15 @@ there is no check. The model estimates the size of a company once, from what it 
 careers page address of one of its job ads. The answer is stored per company, with a short evidence sentence, and is
 never asked again. Companies are asked in batches, and each answer is stored right after its batch.
 
-An unknown size counts as too small: most companies the model does not know are small ones. The check runs after
-scoring and before any preparation or hand-over, with the main model. It covers every job that waits to be prepared
-and every job that is already prepared, filled or waiting for the person, so raising the minimum cleans up the old
-queue too. A rejected job gets the reason in the run log.
+An unknown size counts as too small: most companies the model does not know are small ones. The check runs with the
+main model, twice in a run:
+- Before scoring, on the companies next in line for a score, in the order of the score queue. All waiting jobs of a
+  small company are rejected at once, so small companies (often recruitment agencies with many ads) cost no scores
+  and leave the queue. A run asks a capped number of new companies, a few calls of the main model; the rest wait.
+  The check comes first because one size answer covers every job of a company, while a score covers one job.
+- After scoring and before any preparation or hand-over, on every job that waits to be prepared and every job that
+  is already prepared, filled or waiting for the person, so raising the minimum cleans up the old queue too.
+A rejected job gets the reason in the run log.
 
 A company with no answer (the model skipped it, an error, a limit or the run deadline) is not rejected. Its jobs are
 not prepared, handed over or sent in this run, and the company is asked again in the next run. A failed model call stops the

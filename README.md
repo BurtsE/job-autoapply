@@ -55,7 +55,7 @@ The night run:
 
 ```mermaid
 flowchart LR
-    collect("🔎 Collect<br/>new jobs") --> filter("🧹 Filter<br/>rules, LLM score,<br/>company size")
+    collect("🔎 Collect<br/>new jobs") --> filter("🧹 Filter<br/>rules, company size,<br/>LLM score")
     filter --> captcha{"Captcha?"}
     captcha -- no --> prepare("✍️ CV, letter,<br/>form answers") --> send("🤖 Fill and send")
     captcha -- yes --> handover("🧩 Ready for<br/>the extension")
@@ -72,10 +72,11 @@ flowchart LR
 1. **Collect.** Reads new jobs from company job boards and from aggregators (see "Job sources").
 2. **Filter by rules.** Title words, location, salary per location, excluded companies. Rules are cheap, so they run
    before the LLM.
-3. **Score.** The LLM scores each job from 0 to 100 against your CV and says why. Where you need a visa, it also looks
+3. **Check the company size.** The LLM estimates the size of each new company once and remembers it. All jobs of a
+   company below your minimum are rejected before scoring, so small companies cost no scores. An unknown size
+   counts as too small. At most 200 new companies are asked per run; the others wait.
+4. **Score.** The LLM scores each job from 0 to 100 against your CV and says why. Where you need a visa, it also looks
    for a clear "no visa sponsorship" sentence and rejects the job. A job below the threshold stops here.
-4. **Check the company size.** The LLM estimates the size of each new company once and remembers it. Companies
-   below your minimum are skipped. An unknown size counts as too small.
 5. **Hand over captcha jobs.** Jobs on Ashby, Lever and Workable always show a captcha. The best of them go to the
    "Apply by hand" list of the report. With the autofill settings, they also get a CV, a letter and a form plan, and
    their report line has an autofill link for the Chrome extension.
