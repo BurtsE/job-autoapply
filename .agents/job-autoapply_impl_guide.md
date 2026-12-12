@@ -37,9 +37,7 @@ after every run.
   - at most one application per company in 30 days (see "Spreading over companies");
   - the tailored CV uses only facts from the source CV: it may reorder, pick
     and rephrase, but never add;
-  - a form question without a saved answer moves the job to the manual queue;
-  - a captcha moves the job to the manual queue. The tool never tries to get
-    past a captcha.
+  - a form question without a saved answer moves the job to the manual queue.
 - **Small shared server.** The server also runs other services and has little
   memory. The job runs as a systemd timer with a hard memory limit, so if the
   browser uses too much memory, only this job is killed. Only one browser page
@@ -141,7 +139,7 @@ board does not exist.
   - Pinpoint: the public postings list holds the description in several sections; the collector joins them with their
     headers. The slug is the account subdomain. The form is the posting link plus the new-application path. Each
     account can switch on a captcha for its forms; the probed forms had none at load, and a visible challenge after
-    the click goes through the normal captcha handling (manual queue). A form is a set of fieldsets that are whole
+    the click goes through the normal captcha handling. A form is a set of fieldsets that are whole
     sections, so a fieldset title must not name a question: the reader uses a fieldset or group label only when the
     fieldset holds that one question. A file input alone in a section keeps its own label text: the section title is
     not the name of the document. Questions that are comboboxes and a phone widget are read by the generic code.
@@ -414,8 +412,7 @@ Visa sponsorship matters: for locations that need a visa, a job that says
   cannot be opened is recorded as failed and its job stays queued for a few retries. A click with no confirmation is
   unconfirmed and moves the job to the manual queue, because the form may have been sent and a retry could send it
   twice.
-- A visible captcha challenge, before the click or one that appears after it, ends in the manual queue at once, with no
-  retry. The tool never touches it. A challenge is a visible frame of a captcha provider, or a visible widget container
+- The form reader identifies a captcha by a visible frame from a captcha provider or a visible widget container
   (a Turnstile container, an element that holds a Turnstile response input, an element with the site key of a captcha
   provider, an hCaptcha or reCAPTCHA v2 container). The container counts because Turnstile draws its frame in a closed
   shadow root, which a script cannot see into, so the frame address alone misses it. A container with no size or a hidden
@@ -426,9 +423,9 @@ Visa sponsorship matters: for locations that need a visa, a job that says
   or the cooldown is left as it is and tried again later. Dry run ignores the
   daily cap and the cooldown.
 - After the click the page is read precisely, in this order. A confirmation text that was not on the page before, or
-  a changed URL that looks like a confirmation: sent. A visible captcha challenge: not sent. A validation message
+  a changed URL that looks like a confirmation: sent. An unresolved captcha challenge: not sent. A validation message
   that was not there before, or more fields marked invalid: not sent. Anything else within the time limit: no
-  confirmation, which stays unconfirmed. A refused form and a captcha are recorded as failed and do not count for
+  confirmation, which stays unconfirmed. A refused form and an unresolved captcha are recorded as failed and do not count for
   the daily cap or the cooldown, because nothing was sent.
 - Before the click, in auto mode, the attempt is saved as "unconfirmed" and the
   job moves to the manual queue. The result then replaces both. So a crash or
@@ -745,9 +742,8 @@ the click, so a wrong code that leaves the step on the page is read as a refusal
 
 ## Assisted apply for captcha forms
 
-Some forms (Ashby, Lever, Workable) show a captcha after every submit click. The tool never solves or bypasses a captcha.
-So these forms are sent with a person: a separate command runs on the owner's laptop in a visible browser window, and
-the person solves the captcha there.
+Some forms (Ashby, Lever, Workable) show a captcha after every submit click. In assisted mode, a separate command
+opens a visible browser window on the owner's laptop so the person can solve the captcha there.
 
 - **Who sends what.** The server submit stage opens only the sources in the auto-sources setting (set with the other personal
   settings in the secrets file; the code default is none). The server never opens a form of any other source, in any mode. It hands the

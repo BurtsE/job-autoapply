@@ -3,7 +3,8 @@ import logging
 import pathlib
 import sqlite3
 
-from . import boards, models
+from . import models
+from .boards import Board
 
 log = logging.getLogger(__name__)
 
@@ -337,7 +338,7 @@ class JobStore:
         rows = self._connection.execute(SELECT_PENDING_LEADS, (limit,)).fetchall()
         return [self._to_job(row=row) for row in rows]
 
-    def mark_lead_resolved(self, job: models.Job, board: boards.Board | None) -> None:
+    def mark_lead_resolved(self, job: models.Job, board: Board | None) -> None:
         """Close a lead; the board is None when the employer link was not found."""
         board_source, board_slug = (str(board[0]), board[1]) if board is not None else (None, None)
         self._connection.execute(
