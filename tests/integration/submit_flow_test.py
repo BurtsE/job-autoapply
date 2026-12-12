@@ -3,7 +3,7 @@ import pathlib
 
 import pytest
 
-from job_autoapply import applications, browser, form_browser, models, run_deadline, settings, store, submit_command
+from job_autoapply import applications, autofill, browser, form_browser, models, run_deadline, settings, store, submit_command
 
 pytestmark = pytest.mark.chromium
 
@@ -114,7 +114,7 @@ def test_auto_mode_clicks_submit_uploads_the_cv_and_detects_the_thank_you_page(r
     assert (files_dir / 'submitted.png').exists()
 
 
-def test_form_with_a_captcha_frame_goes_to_the_manual_queue_and_is_not_posted(run_submitter, form_server):
+def test_form_with_a_captcha_frame_goes_to_the_manual_queue_and_is_not_posted(run_submitter, form_server, tmp_path):
     """Checks that a visible captcha stops an auto application before the click."""
     # when
     [application], _, _ = run_submitter('captcha.html', models.SubmitMode.AUTO, GREENHOUSE_ACTIONS)
@@ -122,6 +122,18 @@ def test_form_with_a_captcha_frame_goes_to_the_manual_queue_and_is_not_posted(ru
     # then
     assert (application.status, application.reason) == (models.ApplicationStatus.MANUAL, 'captcha')
     assert form_server.posts == []
+    # The phone server reopens the database independently, possibly after a restart.
+    db = store.JobStore(tmp_path / 'state.sqlite3')
+    try:
+        [job] = submit_command.assist_jobs(db)
+        payload = autofill.build_payload(job)
+        assert payload['actions'] and payload['files']['cv']
+        assert db.challenge_counts() == {'greenhouse': 1}
+        submit_command.record_sent_by_person(job, db)
+        assert not submit_command.assist_jobs(db)
+        assert db.challenge_counts() == {'greenhouse': 1}
+    finally:
+        db.close()
 
 
 def test_form_with_a_required_question_without_an_answer_goes_to_the_manual_queue(run_submitter, form_server):

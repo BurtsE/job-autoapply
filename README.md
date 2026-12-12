@@ -108,7 +108,7 @@ browser, and you send them.
 
 | Form system | What happens |
 |---|---|
-| Greenhouse, Teamtailor, Breezy HR, Manatal | Prepared and filled by the server when listed in `AUTO_SUBMIT_SOURCES`, and sent in `auto` mode. Greenhouse also needs the Gmail settings for its e-mail code. |
+| Greenhouse, Teamtailor, Breezy HR, Manatal | Prepared and filled by the server when listed in `AUTO_SUBMIT_SOURCES`, and sent in `auto` mode. Greenhouse browser forms may also need the Gmail settings for an e-mail code. |
 | Ashby, Lever, Workable | Always a captcha. Prepared for the Chrome extension; you solve the captcha and press Submit. |
 | Factorial, Pinpoint | The same, but not tested on live forms yet. Until you list them, their jobs wait. |
 
@@ -117,10 +117,10 @@ and fills its forms but sends nothing. Check the screenshots and answers in the 
 
 ## How form filling works
 
-There is no API for sending applications: the submit APIs of the job systems need the company's own key. So the tool
-works like a person. It opens the real HTML page of the form in a browser, reads the fields, and fills them. Only the
-form link and the "application sent" check know about a specific job system; the reading and the filling are the same
-for all of them.
+The default path opens the application page, reads the fields and fills them. If an employer gives you access to its
+[Greenhouse Job Board API](https://developers.greenhouse.io/job-board.html#submit-an-application), you can also
+configure that board for direct submissions. See [deployment instructions](deploy/README.md#authorized-greenhouse-board).
+When two jobs at one company compete for a slot, the tool prioritizes a job it can handle unattended.
 
 **On the server** (forms without a captcha), with Playwright and a headless Chromium:
 
@@ -168,6 +168,22 @@ flowchart LR
 The extension finds a field by the label you see, not by its id, because its browser shows the page with other ids
 than the server's browser. It types with the page's own events, so React forms accept the value. If it misses a
 confirmation, press "I sent it" in the banner.
+
+**Pending applications.** The Telegram report includes a private dashboard link valid for 24 hours. Open it in
+Chrome with the [updated extension](deploy/README.md#autofill-in-your-own-browser). Pick one job or select
+**Start queue**. Review each form, complete verification and press Submit. After confirmation the next eligible
+form opens in the same tab. Close the tab to pause. The dashboard checks the daily cap and company cooldown again
+before opening another job. Missing files, unsupported custom domains and expired jobs are excluded from autofill.
+
+If a normally automatic form shows a challenge before or after the click, its saved answers and PDFs stay available
+for the same hand-over workflow. The server does not retry it. A submission with an uncertain outcome goes to
+**Needs a look** instead. Check the employer's confirmation before taking any further action.
+
+**Statistics.** Telegram and `uv run python -m job_autoapply stats` show confirmed sends divided by distinct
+jobs with a latest `auto`-mode record, including hand-overs. Automatic sends include browser and API submissions.
+Assisted sends include the extension and `assist`. Older sends with an unknown channel count only toward the total.
+The challenge count tracks distinct jobs where the server actually saw a challenge (including dry runs), even
+after you finish them. Predicted hand-overs do not count as observed challenges.
 
 ## What you need
 
@@ -238,6 +254,7 @@ Set them in `data/secrets.env`. Durations are in seconds. The full list with def
 |---|---|---|
 | `SUBMIT_MODE` | `dry_run` | `auto` sends forms for real, within the limits. |
 | `AUTO_SUBMIT_SOURCES` | empty | Form systems the server prepares and fills, and sends in `auto` mode; comma-separated, for example `greenhouse,teamtailor`. |
+| `GREENHOUSE_SUBMIT_BOARD`, `GREENHOUSE_JOB_BOARD_API_KEY` | empty | Optional US board slug and its employer-issued Job Board API key. |
 | `SCORE_THRESHOLD` | 50 | The lowest score that gets a CV and a letter. |
 | `MAX_APPLICATIONS_PER_DAY` | 10 | Sent applications per day. |
 | `COMPANY_COOLDOWN_DAYS` | 30 | Days between two applications to one company. |

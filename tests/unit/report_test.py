@@ -228,6 +228,22 @@ def test_text_from_jobs_is_escaped_so_telegram_does_not_read_it_as_markup(auto_m
     assert '• <a href="https://e.com">A&amp;B</a> — &lt;b&gt;Boss · <i>x &lt; y</i>' in report.build_message(summary=summary, run_stats=EMPTY_STATS)
 
 
+def test_platform_coverage_distinguishes_human_confirmations_and_preserves_queue_link(auto_mode, monkeypatch):
+    monkeypatch.setattr(settings, 'PHONE_ASSIST_BASE_URL', 'https://example.org/apply')
+    monkeypatch.setattr(settings, 'PHONE_ASSIST_SECRET', 'secret')
+    sent = _application(models.ApplicationStatus.SENT)
+    applications = [
+        attr.evolve(sent, channel=models.Channel.API),
+        attr.evolve(sent, job_key='two', channel=models.Channel.ASSISTED),
+        attr.evolve(sent, job_key='three', status=models.ApplicationStatus.UNCONFIRMED),
+        attr.evolve(sent, job_key='four', mode=models.ApplicationMode.DRY_RUN, status=models.ApplicationStatus.FILLED),
+    ]
+    summary = run_command.RunSummary(hand_overs=[_hand_over(n, 400) for n in range(20)])
+    message = report.build_message(summary, stats.compute(applications, NOW, {'greenhouse': 1}))
+    assert 'greenhouse: 2/3 sent (67%), 1 automatic, 1 assisted, 1 challenged' in message
+    assert 'https://example.org/apply/queue/' in message and len(message) <= report.MESSAGE_LIMIT
+
+
 def test_huge_sent_list_is_cut_to_fit_the_telegram_limit(auto_mode):
     """Checks that the report is always one message: a long sent list is cut and the rest is counted."""
     # given

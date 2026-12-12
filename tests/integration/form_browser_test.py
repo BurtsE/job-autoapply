@@ -108,6 +108,12 @@ def test_visible_captcha_frame_is_found_but_an_invisible_badge_is_not(opener, fo
     assert actual == expected
 
 
+def test_submit_rechecks_for_a_late_challenge_before_clicking(opener, form_server):
+    with opener.open_form(url=form_server.url('captcha.html')) as session:
+        assert session.submit() == form_browser.SubmitOutcome.CAPTCHA
+    assert not form_server.posts
+
+
 def test_submit_without_a_confirmation_is_reported(opener, form_server, monkeypatch):
     """Checks that a page without a success sign is not counted as sent."""
     # given

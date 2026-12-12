@@ -1,6 +1,5 @@
 import os
 import pathlib
-import shutil
 import stat
 import subprocess
 
@@ -28,29 +27,34 @@ fi
 def run_script(tmp_path):
     """Run a copy of the script with stub commands, so no server is reached and the real data folder is not touched."""
     (tmp_path / 'scripts').mkdir()
-    shutil.copy(SCRIPT, tmp_path / 'scripts' / 'assist.sh')
+    (tmp_path / 'scripts' / 'assist.sh').write_text(SCRIPT.read_text(encoding='utf-8'), newline='\n', encoding='utf-8')
     stub_dir = tmp_path / 'stubs'
     stub_dir.mkdir()
     for name in ('ssh', 'scp', 'rsync', 'uv'):
         stub = stub_dir / name
-        stub.write_text(STUB)
+        stub.write_text(STUB, newline='\n')
         stub.chmod(stub.stat().st_mode | stat.S_IEXEC)
     log = tmp_path / 'calls.log'
 
     def _run_script(server_state: str, uv_status: int = 0, server: str | None = 'my-server'):
         environment = {
             **os.environ,
-            'PATH': f'{stub_dir}:{os.environ["PATH"]}',
-            'STUB_LOG': str(log),
+            'STUB_LOG': 'calls.log',
             'STUB_STATE': server_state,
             'STUB_UV_STATUS': str(uv_status),
         }
         environment.pop('ASSIST_SERVER', None)
         if server is not None:
             environment['ASSIST_SERVER'] = server
-        result = subprocess.run(
-            ['bash', str(tmp_path / 'scripts' / 'assist.sh'), '--limit', '2'], env=environment, capture_output=True, text=True
-        )
+        # Git Bash prepends its own utilities on startup. Put stubs first inside the shell and fail closed.
+        command = """
+export PATH="$PWD/stubs:$PATH"
+for tool in ssh scp rsync uv; do
+  [[ "$(command -v "$tool")" == "$PWD/stubs/$tool" ]] || exit 99
+done
+exec bash scripts/assist.sh --limit 2
+"""
+        result = subprocess.run(['bash', '-c', command], cwd=tmp_path, env=environment, capture_output=True, text=True)
         calls = log.read_text().splitlines() if log.exists() else []
         return result, calls
 

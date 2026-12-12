@@ -57,7 +57,7 @@ def normalize_apply_url(url: str) -> str:
 
 
 def vacancy_already_applied(job: models.Job, applications: list[models.Application]) -> bool:
-    """Check whether another job with the same apply link already got a filled, sent or unconfirmed application."""
+    """Block prior sends, ambiguous submits and other jobs that already filled this vacancy."""
     apply_url = normalize_apply_url(url=job.apply_url)
     return any(
         (application.job_key == job.key and application.status in LIMIT_STATUSES)
@@ -420,9 +420,11 @@ class Submitter:
         fields = session.read_fields()
         if use_saved_plan:
             saved_plan = applications.load_form_plan(job_dir=files_dir)
-            field_ids = {field.field_id for field in fields}
-            # The saved plan was checked when it was made
-            if saved_plan is not None and all(action.field_id in field_ids for action in saved_plan.actions):
+            current = {field.field_id: field for field in fields}
+            # The reader assigns ids by position. A different question can occupy the same slot on a later visit.
+            previous = applications.load_form_fields(job_dir=files_dir)
+            compatible = previous == current or not (files_dir / applications.FORM_FIELDS_NAME).exists()
+            if compatible and saved_plan is not None and all(action.field_id in current for action in saved_plan.actions):
                 applications.save_form_answers(job_dir=files_dir, plan=saved_plan, fields=fields)
                 applications.save_form_fields(job_dir=files_dir, fields=fields)
                 return saved_plan

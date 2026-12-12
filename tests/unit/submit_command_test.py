@@ -1730,6 +1730,19 @@ def test_saved_plan_is_used_with_no_llm_call_and_no_fact_check(submit, make_open
     assert filled_plan == saved_plan
 
 
+def test_changed_question_in_same_slot_invalidates_checked_answers(
+    submit, make_opener, add_prepared_job, make_fake_form_llm
+):
+    add_prepared_job()
+    submit(make_opener(), models.SubmitMode.DRY_RUN)
+    changed = form_reader.FormField(field_id='f0', label='Surname', kind=form_reader.FieldKind.TEXT, required=True)
+    opener = make_opener(fields=[changed, FIELDS[1]])
+    llm_client = make_fake_form_llm(actions=FILL_ALL, unanswerable_required=['Surname'])
+    [result] = submit(opener, models.SubmitMode.AUTO, fake_llm=llm_client)
+    assert result.reason == 'no answer for: Surname'
+    assert not opener.session.fill_calls
+
+
 def test_saved_plan_with_a_field_that_is_not_in_the_form_is_ignored_and_the_form_is_planned_again(
     submit, make_opener, add_prepared_job, make_fake_form_llm
 ):

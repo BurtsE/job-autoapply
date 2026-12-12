@@ -82,11 +82,23 @@ copies the new records up and runs `python -m job_autoapply import-applications 
 Do not close the window before the confirmation appears. If the import step fails, run it again later: the file is
 `data/assist/export.json` and importing twice is safe.
 
-## Autofill in your own browser (Ashby, Lever, Workable)
+## Authorized Greenhouse board
 
-These career sites refuse a form sent from the server's automated browser, even when you solved the captcha. So the
-night run prepares the best captcha jobs (CV, letter, saved form plan), and a Chrome extension on your laptop fills the
-form for you. You solve the captcha and press Submit yourself. The report line of each hand-over has an "autofill" link.
+For a US board you administer, put its slug in `GREENHOUSE_SUBMIT_BOARD` and its Job Board API key in
+`GREENHOUSE_JOB_BOARD_API_KEY` in `secrets.env`. Include `greenhouse` in `AUTO_SUBMIT_SOURCES`. Leave both API
+settings empty for the usual browser workflow. The key stays on the server and is used only for the submission POST.
+
+Run with `SUBMIT_MODE=dry_run` first. This reads the job questions and prepares `form_answers.md` without a POST.
+Check the contact details from `form_answers.yaml` (`first_name`, `last_name`, `email`, optional `phone`) and the PDF
+names. This integration supports basic contact forms with a resume upload and an optional cover letter upload.
+Unsupported required questions, consent, location or demographic sections go to manual review. With `SUBMIT_MODE=auto`
+the same limits apply as for browser submissions. An ambiguous response is recorded as unconfirmed without a retry.
+
+## Autofill in your own browser
+
+The night run prepares Ashby, Lever and Workable jobs for the extension. A challenge encountered on another
+supported platform also creates a hand-over. The extension supports the hosted Greenhouse, Manatal, Teamtailor,
+Factorial, Pinpoint and Breezy forms. On a custom employer domain, use the original application link instead.
 
 It needs the same two settings as the phone server: `PHONE_ASSIST_SECRET` and `PHONE_ASSIST_BASE_URL`, both in
 `secrets.env` (see the next section, also for the tunnel). The phone server must run, because it gives the answers to the extension.
@@ -98,7 +110,11 @@ Build and load the extension on the laptop:
 2. In Chrome open `chrome://extensions`, turn on Developer mode, press "Load unpacked" and choose the folder.
 3. After you rebuild it (a new version of the repo or a new address), press the reload button of the extension.
 
-Then tap the autofill link of a job in the Telegram report on the laptop. The page opens, the extension fills it and
+After an upgrade, restart `job-autoapply-phone` and rebuild and reload the extension. Version 1.1 adds the dashboard
+and uses Chrome session storage to keep the queue in the tab where you started it. Keep the signed links private.
+
+Open **Pending applications** in the Telegram report and choose **Start queue** to advance on each confirmation,
+or tap the autofill link of one job. The page opens, the extension fills it and
 shows a banner with the number of filled fields and the required fields that are left for you. Solve the captcha and
 press Submit. When the confirmation appears, the extension tells the server, which records the job as sent, deletes its
 files and sends a short Telegram line. If the confirmation is not recognised, press "I sent it" in the banner.

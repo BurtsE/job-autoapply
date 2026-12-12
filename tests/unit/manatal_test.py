@@ -127,13 +127,18 @@ def test_company_name_waits_before_every_request_so_the_site_does_not_block_the_
     # given
     pause_seconds = 0.05
     monkeypatch.setattr(settings, 'MANATAL_REQUEST_PAUSE_SECONDS', pause_seconds)
-    client = httpx.Client(transport=httpx.MockTransport(lambda request: httpx.Response(200, json={'name': 'Acme'})))
+    events = []
+    monkeypatch.setattr(time, 'sleep', events.append)
+
+    def respond(request):
+        events.append('request')
+        return httpx.Response(200, json={'name': 'Acme'})
+
+    client = httpx.Client(transport=httpx.MockTransport(respond))
 
     # when
-    started_at = time.monotonic()
     names = [collectors.manatal.company_name(slug=slug, client=client) for slug in ('acme', 'globex')]
-    elapsed_seconds = time.monotonic() - started_at
 
     # then
     assert names == ['Acme', 'Acme']
-    assert elapsed_seconds >= 2 * pause_seconds
+    assert events == [pause_seconds, 'request', pause_seconds, 'request']

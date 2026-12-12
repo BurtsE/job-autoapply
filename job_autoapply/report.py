@@ -134,6 +134,15 @@ def _footer(summary: run_command.RunSummary, run_stats: stats.Stats) -> str:
     return f'<i>📊 {numbers}</i>'
 
 
+def _coverage(run_stats: stats.Stats) -> str:
+    if not run_stats.platforms:
+        return ''
+    lines = [
+        f'{html.escape(name)}: {item.summary()}' for name, item in sorted(run_stats.platforms.items())
+    ]
+    return '\n'.join(['<b>Auto-mode outcomes by platform</b>', *lines])
+
+
 def _render(summary: run_command.RunSummary, run_stats: stats.Stats, line_limit: int) -> str:
     sent = [item for item in summary.applications if item.status == models.ApplicationStatus.SENT]
     filled = [item for item in summary.applications if item.status == models.ApplicationStatus.FILLED]
@@ -157,6 +166,7 @@ def _render(summary: run_command.RunSummary, run_stats: stats.Stats, line_limit:
             lines=[_manual_line(item=item) for item in summary.manual],
             limit=min(line_limit, MAX_MANUAL_LINES),
         ),
+        _coverage(run_stats),
         _footer(summary=summary, run_stats=run_stats),
     ]
     return '\n\n'.join(section for section in sections if section)

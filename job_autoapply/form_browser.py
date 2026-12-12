@@ -337,6 +337,9 @@ class PlaywrightFormSession:
             button = self._submit_button()
             # The middle of the screen is clear of a notice that sticks to the bottom
             button.evaluate("(element) => element.scrollIntoView({block: 'center'})")
+            # The widget can appear during screenshot capture or when the button scrolls into view.
+            if not assisted and self._page.evaluate(HAS_CAPTCHA_SCRIPT):
+                return SubmitOutcome.CAPTCHA
             button.click(timeout=CLICK_TIMEOUT_MS)
         except sync_api.Error as error:
             # Playwright clicks only after its checks pass, so a failed click sent nothing
