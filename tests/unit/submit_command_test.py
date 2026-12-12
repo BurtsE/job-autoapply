@@ -324,6 +324,35 @@ def test_captcha_before_submit_goes_to_the_manual_queue_and_is_not_submitted(
     assert _statuses(job_store) == [models.JobStatus.MANUAL]
 
 
+@pytest.mark.parametrize('before', [True, False])
+def test_challenge_preserves_checked_plan_and_history_across_confirmation(
+    before, submit, make_opener, add_prepared_job, job_store
+):
+    job = add_prepared_job()
+    opener = make_opener(captcha_before=before, outcome=form_browser.SubmitOutcome.CAPTCHA)
+    submit(opener=opener, mode=models.SubmitMode.AUTO)
+    assert submit(opener=opener, mode=models.SubmitMode.AUTO) == []
+    assert opener.session.submit_count == (0 if before else 1)
+    directory = applications.files_dir(job_key=job.key)
+    assert applications.load_form_plan(job_dir=directory) == opener.session.fill_calls[0][0]
+    assert applications.load_form_fields(job_dir=directory)['f0'].label == 'First name'
+    submit_command.record_sent_by_person(job=job, job_store=job_store)
+    assert job_store.challenge_counts() == {'greenhouse': 1}
+    assert job_store.job_state(job.key)[0] == models.JobStatus.SENT
+
+
+def test_reopened_unconfirmed_job_is_not_resubmitted_after_cooldown(
+    submit, make_opener, add_prepared_job, job_store, monkeypatch
+):
+    job = add_prepared_job()
+    opener = make_opener(outcome=form_browser.SubmitOutcome.NO_CONFIRMATION)
+    submit(opener=opener, mode=models.SubmitMode.AUTO)
+    job_store.mark_reopened(job=job)
+    monkeypatch.setattr(settings, 'COMPANY_COOLDOWN_DAYS', 0)
+    assert submit(opener=opener, mode=models.SubmitMode.AUTO) == []
+    assert opener.session.submit_count == 1
+
+
 def test_auto_mode_submits_and_records_a_sent_application(submit, make_opener, add_prepared_job, job_store):
     """Checks the auto path: the form is sent, the screenshot is taken after it, the job becomes sent."""
     # given

@@ -1,6 +1,7 @@
 import contextlib
 import datetime
 import logging
+import os
 import pathlib
 import sqlite3
 
@@ -1368,6 +1369,7 @@ def test_run_cleans_up_before_collecting(run, job_store, make_fake_llm, tmp_path
     old_dir = tmp_path / 'data' / 'applications' / 'ashby-old-1'
     old_dir.mkdir(parents=True)
     (old_dir / 'cv.pdf').write_bytes(b'pdf')
+    os.utime(old_dir / 'cv.pdf', (1, 1))
 
     # when
     run(make_fake_llm([_answer(score=10)] * 3))

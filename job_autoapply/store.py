@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import datetime
 import logging
 import pathlib
@@ -100,6 +102,14 @@ CREATE TABLE IF NOT EXISTS applications (
     reason TEXT,
     screenshot_path TEXT,
     attempted_at TEXT NOT NULL
+)
+"""
+
+CREATE_CHALLENGES_TABLE = """
+CREATE TABLE IF NOT EXISTS challenges (
+    job_key TEXT PRIMARY KEY,
+    source TEXT NOT NULL,
+    first_seen_at TEXT NOT NULL
 )
 """
 
@@ -233,6 +243,7 @@ class JobStore:
         self._connection.execute(CREATE_BOARDS_TABLE)
         self._connection.execute(CREATE_LEADS_TABLE)
         self._connection.execute(CREATE_APPLICATIONS_TABLE)
+        self._connection.execute(CREATE_CHALLENGES_TABLE)
         self._connection.execute(CREATE_COMPANY_SIZES_TABLE)
         self._connection.execute(CREATE_MAIL_CHECKS_TABLE)
         self._add_missing_columns()
@@ -385,8 +396,25 @@ class JobStore:
         """Count the boards first seen at or after the given time, per source."""
         return dict(self._connection.execute(SELECT_NEW_BOARDS_BY_SOURCE, (since.isoformat(),)).fetchall())
 
-    def save_application(self, application: models.Application) -> None:
+    def save_application(self, application: models.Application, *, challenge: bool = False) -> None:
         """Store the result of one attempt; a later attempt for the same job replaces it."""
+        with self._connection:
+            self._write_application(application)
+            if challenge:
+                # A later assisted confirmation replaces the attempt, but not this observation.
+                self._connection.execute(
+                    'INSERT OR IGNORE INTO challenges VALUES (?, ?, ?)',
+                    (application.job_key, application.source, application.attempted_at.isoformat()),
+                )
+                self._connection.execute(UPDATE_JOB_STATE, (models.JobStatus.MANUAL, application.reason, application.job_key))
+            elif application.status == models.ApplicationStatus.SENT:
+                self._connection.execute(UPDATE_STATUS, (models.JobStatus.SENT, application.job_key))
+
+    def challenge_counts(self) -> dict[str, int]:
+        """Count distinct jobs with an observed challenge, excluding predicted hand-overs."""
+        return dict(self._connection.execute('SELECT source, COUNT(*) FROM challenges GROUP BY source'))
+
+    def _write_application(self, application: models.Application) -> None:
         screenshot_path = application.screenshot_path
         self._connection.execute(
             REPLACE_APPLICATION,
@@ -403,7 +431,6 @@ class JobStore:
                 application.attempted_at.isoformat(),
             ),
         )
-        self._connection.commit()
 
     def applications(self) -> list[models.Application]:
         """Return all attempts, oldest first."""

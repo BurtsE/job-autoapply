@@ -3,7 +3,7 @@ import datetime
 import itertools
 import logging
 import pathlib
-import resource
+import sys
 
 import attr
 import httpx
@@ -129,6 +129,11 @@ KILOBYTES_IN_MEGABYTE = 1024  # ru_maxrss is in kilobytes on Linux
 
 def log_phase_done(phase: str) -> None:
     """Log the peak memory so far, to see which phase grows it."""
+    if sys.platform == 'win32':
+        log.info("phase done phase=%s", phase)
+        return
+    import resource
+
     peak_rss_mb = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss // KILOBYTES_IN_MEGABYTE
     log.info("phase done phase=%s peak_rss_mb=%s", phase, peak_rss_mb)
 

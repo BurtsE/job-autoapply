@@ -1,7 +1,12 @@
 import collections.abc
 import contextlib
-import fcntl
+import os
 import pathlib
+
+if os.name == 'nt':
+    import msvcrt
+else:
+    import fcntl
 
 
 @contextlib.contextmanager
@@ -10,11 +15,13 @@ def try_lock(path: pathlib.Path) -> collections.abc.Iterator[bool]:
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open('a') as lock_file:
         try:
-            fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+            if os.name == 'nt':
+                lock_file.seek(0)
+                msvcrt.locking(lock_file.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                fcntl.flock(lock_file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except (BlockingIOError, PermissionError):
             yield False
             return
-        try:
-            yield True
-        finally:
-            fcntl.flock(lock_file, fcntl.LOCK_UN)
+        # Closing the descriptor releases the lock, including on exceptional exit.
+        yield True

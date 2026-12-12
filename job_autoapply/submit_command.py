@@ -58,9 +58,9 @@ def vacancy_already_applied(job: models.Job, applications: list[models.Applicati
     """Check whether another job with the same apply link already got a filled, sent or unconfirmed application."""
     apply_url = normalize_apply_url(url=job.apply_url)
     return any(
-        application.status in VACANCY_STATUSES
-        and application.job_key != job.key
-        and normalize_apply_url(url=application.apply_url) == apply_url
+        (application.job_key == job.key and application.status in LIMIT_STATUSES)
+        or (application.job_key != job.key and application.status in VACANCY_STATUSES
+            and normalize_apply_url(url=application.apply_url) == apply_url)
         for application in applications
     )
 
@@ -169,7 +169,6 @@ def record_sent_by_person(job: models.Job, job_store: store.JobStore) -> None:
     """Record that the person sent the form in their own browser, the same way as a sent assisted form."""
     sent = new_application(job=job, mode=models.SubmitMode.AUTO, status=models.ApplicationStatus.SENT, reason=None)
     job_store.save_application(application=sent)
-    job_store.mark_sent(job=job)
 
 
 def has_prepared_files(job: models.Job) -> bool:
@@ -323,11 +322,12 @@ class Submitter:
         )
 
     def _record(self, job: models.Job, application: models.Application) -> models.Application:
-        self.job_store.save_application(application=application)
+        challenge = application.reason == CAPTCHA_REASON
+        self.job_store.save_application(application=application, challenge=challenge)
+        if challenge or application.status == models.ApplicationStatus.SENT:
+            return application
         if application.status == models.ApplicationStatus.FILLED:
             self.job_store.mark_filled(job=job)
-        elif application.status == models.ApplicationStatus.SENT:
-            self.job_store.mark_sent(job=job)
         elif application.status == models.ApplicationStatus.FAILED:
             self._record_form_failure(job=job, application=application)
         else:
@@ -335,10 +335,7 @@ class Submitter:
         return application
 
     def _record_form_failure(self, job: models.Job, application: models.Application) -> None:
-        """A form that was not sent stays queued; after several failed runs it waits for the person. A captcha waits at once."""
-        if application.reason == CAPTCHA_REASON:
-            self.job_store.mark_manual(job=job, reason=CAPTCHA_REASON)
-            return
+        """A form that was not sent stays queued; after several failed runs it waits for the person."""
         failures = self.job_store.add_submit_failure(job=job)
         if failures >= settings.MAX_SUBMIT_FAILURES_PER_JOB:
             self.job_store.mark_manual(job=job, reason=manual_reason(application=application))
@@ -394,6 +391,7 @@ class Submitter:
             # The saved plan was checked when it was made
             if saved_plan is not None and all(action.field_id in field_ids for action in saved_plan.actions):
                 applications.save_form_answers(job_dir=files_dir, plan=saved_plan, fields=fields)
+                applications.save_form_fields(job_dir=files_dir, fields=fields)
                 return saved_plan
         cover_letter = (files_dir / applications.COVER_LETTER_NAME).read_text(encoding='utf-8')
         context = form_mapper.FormContext(
@@ -422,16 +420,17 @@ class Submitter:
         self, session: form_browser.FormSession, job: models.Job, files_dir: pathlib.Path
     ) -> models.Application:
         plan = self._plan_form(session=session, job=job, files_dir=files_dir, use_saved_plan=True)
+        applications.save_form_plan(job_dir=files_dir, plan=plan)
         session.fill(
             plan=plan,
             cv_path=files_dir / applications.CV_PDF_NAME,
             cover_letter_path=self._cover_letter_pdf(plan=plan, files_dir=files_dir),
         )
+        if not self.assisted and session.has_captcha():
+            return self._new_application(job=job, reason=CAPTCHA_REASON)
         missing_required = session.missing_required()
         if missing_required:
             return self._new_application(job=job, reason=f"{UNKNOWN_QUESTION_REASON_PREFIX}{'; '.join(missing_required)}")
-        if session.has_captcha() and not self.assisted:
-            return self._new_application(job=job, reason=CAPTCHA_REASON)
         form_screenshot = files_dir / FORM_SCREENSHOT_NAME
         session.screenshot(path=form_screenshot)
         if self.mode == models.SubmitMode.DRY_RUN:
@@ -537,6 +536,8 @@ class Submitter:
         except form_browser.FormError as error:
             # Typing failed before any click, so nothing was sent
             raise form_browser.SubmitNotClickedError(str(error)) from error
+        if not self.assisted and session.has_captcha():
+            return form_browser.SubmitOutcome.CAPTCHA
         return session.submit(assisted=self.assisted)
 
     def _cover_letter_pdf(self, plan: form_mapper.FormPlan, files_dir: pathlib.Path) -> pathlib.Path | None:
