@@ -59,7 +59,7 @@ def test_assist_arguments_are_parsed():
     args = main_module.parse_args(['assist', '--limit', '4', '--export', '/tmp/out.json'])
 
     # then
-    assert (args.command, args.limit, str(args.export)) == ('assist', 4, '/tmp/out.json')
+    assert (args.command, args.limit, args.export.as_posix()) == ('assist', 4, '/tmp/out.json')
 
 
 def test_import_command_takes_the_json_file_and_runs_under_the_lock_that_fails_when_busy(tmp_path, monkeypatch):

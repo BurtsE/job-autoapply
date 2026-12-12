@@ -115,13 +115,13 @@ CREATE TABLE IF NOT EXISTS challenges (
 
 REPLACE_APPLICATION = """
 INSERT OR REPLACE INTO applications (
-    job_key, company, title, source, apply_url, mode, status, reason, screenshot_path, attempted_at
+    job_key, company, title, source, apply_url, mode, status, reason, screenshot_path, attempted_at, channel
 )
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 """
 
 SELECT_APPLICATIONS = """
-SELECT job_key, company, title, source, apply_url, mode, status, reason, screenshot_path, attempted_at
+SELECT job_key, company, title, source, apply_url, mode, status, reason, screenshot_path, attempted_at, channel
 FROM applications ORDER BY attempted_at, rowid
 """
 
@@ -155,6 +155,7 @@ UPDATE_JOB_BOARD = 'UPDATE jobs SET ats_board_slug = ?, ats_board_region = ? WHE
 SELECT_BOARDS = 'SELECT source, slug, company, region FROM boards ORDER BY rowid'
 
 ADDED_COLUMNS = (
+    ('applications', 'channel', 'TEXT'),
     ('jobs', 'files_dir', 'TEXT'),
     ('jobs', 'submit_failures', 'INTEGER NOT NULL DEFAULT 0'),
     ('jobs', 'max_yearly_salary', 'INTEGER'),
@@ -429,6 +430,7 @@ class JobStore:
                 application.reason,
                 str(screenshot_path) if screenshot_path is not None else None,
                 application.attempted_at.isoformat(),
+                application.channel,
             ),
         )
 
@@ -447,8 +449,9 @@ class JobStore:
                 reason=reason,
                 screenshot_path=pathlib.Path(screenshot_path) if screenshot_path is not None else None,
                 attempted_at=datetime.datetime.fromisoformat(attempted_at),
+                channel=models.Channel(channel) if channel else None,
             )
-            for job_key, company, title, source, apply_url, mode, status, reason, screenshot_path, attempted_at in rows
+            for job_key, company, title, source, apply_url, mode, status, reason, screenshot_path, attempted_at, channel in rows
         ]
 
     def add_submit_failure(self, job: models.Job) -> int:

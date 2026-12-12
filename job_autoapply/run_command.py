@@ -16,6 +16,7 @@ from . import (
     email_code,
     fact_check,
     form_browser,
+    greenhouse_api,
     job_filter,
     leads,
     llm,
@@ -466,7 +467,9 @@ def ready_form_jobs(job_store: store.JobStore, summary: RunSummary, profile: mod
     ]
     checked_vacancies = submit_command.jobs_of_checked_companies(jobs=new_vacancies, job_store=job_store, profile=profile)
     form_jobs = mark_unsupported(jobs=checked_vacancies, job_store=job_store, summary=summary)
-    return sorted(form_jobs, key=lambda job: not job_filter.is_priority_location(job=job, profile=profile))
+    return sorted(form_jobs, key=lambda job: (
+        not job_filter.is_priority_location(job=job, profile=profile), not greenhouse_api.enabled(job),
+    ))
 
 
 def manual_job_of(application: models.Application, signed_link: str | None = None) -> ManualJob:
@@ -562,8 +565,13 @@ def hand_over_captcha_jobs(
         deadline=deadline,
     )
     tried_count = 0
-    handled_companies: set[str] = set()
-    for job in ready_form_jobs(job_store=job_store, summary=summary, profile=profile):
+    jobs = ready_form_jobs(job_store=job_store, summary=summary, profile=profile)
+    # A hand-over puts a company in cooldown. Reserve companies with an unattended option first.
+    handled_companies = {
+        submit_command.normalize_company(job.company)
+        for job in jobs if not submit_command.is_assist_source(job.source)
+    }
+    for job in jobs:
         if tried_count >= settings.MAX_HAND_OVERS_PER_RUN:
             log.info("hand-over cap reached, the other jobs wait for the next run")
             break

@@ -5,6 +5,7 @@ import pathlib
 import urllib.parse
 
 import attr
+import httpx
 
 from . import (
     applications,
@@ -13,6 +14,7 @@ from . import (
     fact_check,
     form_browser,
     form_mapper,
+    greenhouse_api,
     job_filter,
     llm,
     models,
@@ -168,6 +170,7 @@ def new_application(
 def record_sent_by_person(job: models.Job, job_store: store.JobStore) -> None:
     """Record that the person sent the form in their own browser, the same way as a sent assisted form."""
     sent = new_application(job=job, mode=models.SubmitMode.AUTO, status=models.ApplicationStatus.SENT, reason=None)
+    sent.channel = models.Channel.ASSISTED
     job_store.save_application(application=sent)
 
 
@@ -248,6 +251,8 @@ class Submitter:
             else:
                 not_a_form = self._new_application(job=job, reason=NOT_A_FORM_REASON)
                 results.append(self._record(job=job, application=not_a_form))
+        if not self.assisted:
+            form_jobs.sort(key=lambda job: not greenhouse_api.enabled(job))
         return results + self._submit_forms(jobs=form_jobs)
 
     def _submit_forms(self, jobs: list[models.Job]) -> list[models.Application]:
@@ -323,6 +328,8 @@ class Submitter:
 
     def _record(self, job: models.Job, application: models.Application) -> models.Application:
         challenge = application.reason == CAPTCHA_REASON
+        if application.channel is None:
+            application.channel = models.Channel.ASSISTED if self.assisted else models.Channel.BROWSER
         self.job_store.save_application(application=application, challenge=challenge)
         if challenge or application.status == models.ApplicationStatus.SENT:
             return application
@@ -342,11 +349,37 @@ class Submitter:
 
     def _apply(self, job: models.Job, form_url: str) -> models.Application:
         files_dir = applications.files_dir(job_key=job.key)
+        if not self.assisted and greenhouse_api.enabled(job):
+            return self._apply_by_api(job, files_dir)
         try:
             with self.opener.open_form(url=form_url) as session:
                 return self._fill_and_send(session=session, job=job, files_dir=files_dir)
         except (form_browser.NotAnAtsFormError, form_browser.FormError, PlanRejectedError) as error:
             return self._application_for_error(job=job, error=error)
+
+    def _apply_by_api(self, job: models.Job, directory: pathlib.Path) -> models.Application:
+        def result(status: models.ApplicationStatus, reason: str | None = None) -> models.Application:
+            application = self._new_application(job=job, status=status, reason=reason)
+            application.channel = models.Channel.API
+            return application
+
+        with httpx.Client(timeout=30) as client:
+            try:
+                submission = greenhouse_api.prepare(job, self.form_answers_text, directory, client)
+            except greenhouse_api.NeedsReview:
+                return result(models.ApplicationStatus.MANUAL, 'Greenhouse API: review required fields or board')
+            lines = [f'{name}: {value}' for name, value in submission.data.items()]
+            lines.extend(f'{name}: {file[0]}' for name, file in submission.files.items())
+            (directory / applications.FORM_ANSWERS_NAME).write_text('\n'.join(lines) + '\n', encoding='utf-8')
+            if self.mode == models.SubmitMode.DRY_RUN:
+                return result(models.ApplicationStatus.FILLED)
+            self._record(job, result(models.ApplicationStatus.UNCONFIRMED, SUBMIT_STARTED_REASON))
+            status = submission.send(client)
+            if status == models.ApplicationStatus.UNCONFIRMED:
+                return result(status, NO_CONFIRMATION_REASON)
+            if status == models.ApplicationStatus.MANUAL:
+                return result(status, 'Greenhouse API rejected application')
+            return result(status)
 
     def _application_for_error(self, job: models.Job, error: Exception) -> models.Application:
         if isinstance(error, form_browser.NotAnAtsFormError):

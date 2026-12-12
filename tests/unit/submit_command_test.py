@@ -2,6 +2,7 @@ import contextlib
 import datetime
 import pathlib
 
+import httpx
 import pytest
 
 from job_autoapply import applications, form_browser, form_mapper, form_reader, llm, models, phone_link, report, run_command, run_deadline, settings, stats, store, submit_command
@@ -169,6 +170,7 @@ def submit(job_store, make_fake_form_llm, make_profile):
         assisted: bool = False,
         announce=lambda message: None,
         min_company_employees: int | None = None,
+        form_answers_text: str = 'first_name: Jane',
     ) -> list[models.Application]:
         submitter = submit_command.Submitter(
             profile=make_profile(
@@ -177,7 +179,7 @@ def submit(job_store, make_fake_form_llm, make_profile):
             ),
             cv_text='# Jane Doe',
             answers_text='',
-            form_answers_text='first_name: Jane',
+            form_answers_text=form_answers_text,
             job_store=job_store,
             llm_client=fake_llm or make_fake_form_llm(actions=FILL_ALL),
             opener=opener,
@@ -197,6 +199,83 @@ def submit(job_store, make_fake_form_llm, make_profile):
 def _statuses(job_store: store.JobStore) -> list[models.JobStatus]:
     statuses = list(models.JobStatus)
     return [status for status in statuses for _ in job_store.with_status(statuses=[status])]
+
+
+@pytest.mark.parametrize(
+    'scenario, expected, posts',
+    [
+        ('sent', models.ApplicationStatus.SENT, 1),
+        ('dry_run', models.ApplicationStatus.FILLED, 0),
+        ('unknown', models.ApplicationStatus.MANUAL, 0),
+        ('consent', models.ApplicationStatus.MANUAL, 0),
+        ('forbidden', models.ApplicationStatus.MANUAL, 1),
+        ('timeout', models.ApplicationStatus.UNCONFIRMED, 1),
+        ('html', models.ApplicationStatus.UNCONFIRMED, 1),
+    ],
+)
+def test_authorized_board_api_validates_questions_and_never_falls_back_after_post(
+    scenario, expected, posts, submit, make_opener, add_prepared_job, job_store, monkeypatch
+):
+    monkeypatch.setattr(settings, 'GREENHOUSE_SUBMIT_BOARD', 'acme')
+    monkeypatch.setattr(settings, 'GREENHOUSE_JOB_BOARD_API_KEY', 'test-secret')
+    job_store.add_board(source=models.SourceKind.GREENHOUSE, company='Acme', slug='acme', origin=models.BoardOrigin.PROFILE)
+    job = add_prepared_job()
+    (applications.files_dir(job.key) / applications.CV_PDF_NAME).write_bytes(b'%PDF resume')
+    requests = []
+
+    def handle(request):
+        requests.append(request)
+        assert request.url.host == 'boards-api.greenhouse.io'
+        assert request.url.path == '/v1/boards/acme/jobs/1'
+        if request.method == 'GET':
+            assert 'Authorization' not in request.headers and request.url.params['questions'] == 'true'
+            fields = ['first_name', 'last_name', 'email', 'resume']
+            if scenario == 'unknown':
+                fields.append('question_123')
+            questions = [
+                {'required': True, 'fields': [{'name': field, 'type': 'input_file' if field == 'resume' else 'input_text'}]}
+                for field in fields
+            ]
+            return httpx.Response(200, json={
+                'id': 1, 'absolute_url': job.apply_url, 'questions': questions, 'data_compliance': scenario == 'consent',
+            })
+        assert request.headers['Authorization'].startswith('Basic ')
+        assert b'%PDF resume' in request.content and b'jane@example.org' in request.content
+        assert job_store.applications()[0].status == models.ApplicationStatus.UNCONFIRMED
+        if scenario == 'timeout':
+            raise httpx.ReadTimeout('timeout')
+        if scenario == 'html':
+            return httpx.Response(200, text='<html>error</html>')
+        return httpx.Response(403 if scenario == 'forbidden' else 200, json={'success': True})
+
+    client = httpx.Client(transport=httpx.MockTransport(handle))
+    monkeypatch.setattr(httpx, 'Client', lambda **kwargs: client)
+    opener = make_opener()
+    mode = models.SubmitMode.DRY_RUN if scenario == 'dry_run' else models.SubmitMode.AUTO
+    [result] = submit(opener, mode, form_answers_text='first_name: Jane\nlast_name: Doe\nemail: jane@example.org')
+    assert (result.status, result.channel) == (expected, models.Channel.API)
+    assert job_store.applications() == [result]
+    assert not opener.urls
+    if posts:
+        assert submit(opener, mode) == []
+    assert [request.method for request in requests] == ['GET'] + ['POST'] * posts
+
+
+def test_api_key_never_selects_another_board_or_an_assisted_form(
+    submit, make_opener, add_prepared_job, job_store, monkeypatch
+):
+    monkeypatch.setattr(settings, 'GREENHOUSE_SUBMIT_BOARD', 'elsewhere')
+    monkeypatch.setattr(settings, 'GREENHOUSE_JOB_BOARD_API_KEY', 'test-secret')
+    monkeypatch.setattr(httpx, 'Client', lambda **kwargs: pytest.fail('unexpected API call'))
+    job_store.add_board(source=models.SourceKind.GREENHOUSE, company='Acme', slug='acme', origin=models.BoardOrigin.PROFILE)
+    add_prepared_job()
+    [challenge] = submit(make_opener(captcha_before=True), models.SubmitMode.AUTO)
+    assert challenge.channel == models.Channel.BROWSER
+    monkeypatch.setattr(settings, 'GREENHOUSE_SUBMIT_BOARD', 'acme')
+    [confirmed] = submit(make_opener(), models.SubmitMode.AUTO, assisted=True)
+    assert confirmed.channel == models.Channel.ASSISTED
+    result = stats.compute(job_store.applications(), datetime.datetime.now(datetime.UTC), job_store.challenge_counts())
+    assert result.platforms['greenhouse'] == stats.PlatformStats(jobs=1, sent=1, assisted=1, challenges=1)
 
 
 def test_dry_run_fills_the_form_takes_a_screenshot_and_never_submits(

@@ -67,10 +67,11 @@ def test_sent_applications_are_listed_newest_first_and_other_statuses_are_left_o
     lines = stats.format_lines(stats=stats.compute(applications=applications, now=NOW))
 
     # then
-    assert lines[2:] == [
+    assert lines[2:4] == [
         '  2026-12-08 Globex / Engineer: https://example.com',
         '  2026-11-29 Acme / Engineer: https://example.com',
     ]
+    assert lines[4] == 'greenhouse: 2/3 sent (67%), 0 automatic, 0 assisted, 0 challenged'
 
 
 def test_statuses_are_counted_with_zero_for_unused_ones():

@@ -57,6 +57,12 @@ class ApplicationStatus(enum.StrEnum):
     UNCONFIRMED = 'unconfirmed'
 
 
+class Channel(enum.StrEnum):
+    BROWSER = 'browser'
+    API = 'api'
+    ASSISTED = 'assisted'
+
+
 class BoardOrigin(enum.StrEnum):
     PROFILE = 'profile'
     SEED = 'seed'
@@ -149,3 +155,4 @@ class Application:
     attempted_at: datetime
     reason: str | None = None
     screenshot_path: pathlib.Path | None = None
+    channel: Channel | None = None

@@ -1023,6 +1023,16 @@ def test_job_of_a_captcha_source_is_handed_over_with_no_llm_work_and_no_files(
     assert submit_command.assist_jobs(job_store=job_store) == []
 
 
+def test_unattended_vacancy_is_not_blocked_by_a_hand_over_at_the_same_company(
+    job_store, captcha_sources, hand_over
+):
+    _add_scored_job(job_store, company='Acme', source=models.SourceKind.ASHBY, score=98)
+    _add_scored_job(job_store, company='Acme', source=models.SourceKind.GREENHOUSE, score=80)
+    summary = run_command.RunSummary()
+    hand_over(summary=summary)
+    assert not summary.hand_overs and not job_store.applications()
+
+
 def test_hand_overs_do_not_use_the_prepare_slots(
     job_store, make_fake_llm, fake_renderer, captcha_sources, monkeypatch, tmp_path, hand_over
 ):

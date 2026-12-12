@@ -85,7 +85,8 @@ def run_pipeline() -> None:
                     client=client,
                     summary=summary,
                     run_stats=stats.compute(
-                        applications=job_store.applications(), now=datetime.datetime.now(tz=datetime.timezone.utc)
+                        applications=job_store.applications(), now=datetime.datetime.now(tz=datetime.timezone.utc),
+                        challenges=job_store.challenge_counts(),
                     ),
                 )
 
@@ -283,10 +284,12 @@ def check_mail_unless_run_active() -> None:
 def print_stats() -> None:
     job_store = store.JobStore(path=settings.DB_PATH)
     try:
-        applications = job_store.applications()
+        result = stats.compute(
+            job_store.applications(), datetime.datetime.now(tz=datetime.timezone.utc), job_store.challenge_counts()
+        )
     finally:
         job_store.close()
-    for line in stats.format_lines(stats=stats.compute(applications=applications, now=datetime.datetime.now(tz=datetime.timezone.utc))):
+    for line in stats.format_lines(stats=result):
         print(line)
 
 

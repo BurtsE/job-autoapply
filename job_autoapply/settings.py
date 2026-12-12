@@ -84,6 +84,8 @@ ASSIST_WAIT_SECONDS = float(_env('ASSIST_WAIT_SECONDS', '300'))
 # Some forms upload a file in the background; the form is not sent before the upload ends
 FORM_UPLOAD_TIMEOUT_SECONDS = float(_env('FORM_UPLOAD_TIMEOUT_SECONDS', '60'))
 AUTO_SUBMIT_SOURCES = [source.strip() for source in _env('AUTO_SUBMIT_SOURCES', '').split(',') if source.strip()]
+GREENHOUSE_SUBMIT_BOARD = _env('GREENHOUSE_SUBMIT_BOARD', '')
+GREENHOUSE_JOB_BOARD_API_KEY = _env('GREENHOUSE_JOB_BOARD_API_KEY', '')
 # Folder of the profile, CV and answers; unset means the data folder. The assist command keeps its copy of the state elsewhere.
 _inputs_dir = _env('INPUTS_DIR', '')
 INPUTS_DIR = pathlib.Path(_inputs_dir) if _inputs_dir else None
