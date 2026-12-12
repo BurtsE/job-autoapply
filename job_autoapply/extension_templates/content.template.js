@@ -337,6 +337,24 @@
   };
 
   const main = async () => {
+    const start = document.getElementById('start-queue');
+    const first = document.querySelector('a[data-job]');
+    if (start && first && location.pathname.includes('/queue/')) {
+      const help = document.getElementById('queue-help');
+      start.hidden = false;
+      help.textContent = 'Or choose a single application below.';
+      start.onclick = async () => {
+        start.disabled = true;
+        const answer = await send({type: 'start-queue', url: first.href});
+        if (answer.ok) location.replace(first.href);
+        else {
+          start.disabled = false;
+          help.textContent = 'Could not start the queue. Reload the extension and try again.';
+        }
+      };
+      if (location.hash === '#continue') await start.onclick();
+      return;
+    }
     const fillUrl = findFillUrl();
     if (!fillUrl) return;
     if (sessionStorage.getItem(SENT_KEY)) {

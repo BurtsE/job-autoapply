@@ -31,7 +31,10 @@ def test_manifest_gives_the_form_hosts_and_the_server_host_and_runs_the_page_scr
     assert manifest['manifest_version'] == 3
     assert manifest['name'] == 'Job autoapply autofill'
     assert manifest['host_permissions'] == [*FORM_HOST_PATTERNS, 'https://autofill.example.org/*']
-    assert manifest['content_scripts'] == [{'matches': FORM_HOST_PATTERNS, 'js': ['content.js'], 'run_at': 'document_idle'}]
+    assert manifest['content_scripts'] == [
+        {'matches': FORM_HOST_PATTERNS, 'js': ['content.js'], 'run_at': 'document_idle'},
+        {'matches': [BASE_URL + '/queue/*'], 'js': ['content.js'], 'run_at': 'document_idle'},
+    ]
     assert manifest['background'] == {'service_worker': 'background.js'}
 
 

@@ -1,3 +1,5 @@
+import datetime
+import html
 import http.server
 import json
 import logging
@@ -6,7 +8,7 @@ import urllib.parse
 
 import httpx
 
-from . import autofill, models, phone_link, settings, store, submit_command, telegram
+from . import applications, ats_forms, autofill, models, phone_link, settings, store, submit_command, telegram
 
 log = logging.getLogger(__name__)
 
@@ -19,7 +21,12 @@ ROUTE_SEGMENT_COUNT = 3
 PAGE_TEMPLATE = """<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Apply</title>
-<style>body{{font-family:sans-serif;margin:1rem}}</style>
+<style>
+body{{font:16px/1.5 system-ui;color:#172639;max-width:48rem;margin:4rem auto;padding:0 1rem}}
+li{{padding:1rem 0;border-bottom:1px solid #ddd}} a{{color:#164ea3}}
+button{{background:#164ea3;color:white;border:0;border-radius:.5rem;padding:.8rem 1.3rem;font:inherit;cursor:pointer}}
+small{{display:block;color:#54657d}}
+</style>
 </head><body>{body}</body></html>
 """
 
@@ -41,6 +48,8 @@ def make_handler(autofill_service: AutofillService, prefix: str) -> type[http.se
             segments = self._segments(path=path)
             if segments is None:
                 self._send_not_found()
+            elif segments[0] == 'queue' and phone_link.valid_queue_link(segments[1], segments[2]):
+                self._send_page(status=200, body=dashboard())
             elif segments[2] == phone_link.FILL_DATA_NAME:
                 self._send_fill_data(segments=segments)
             elif segments[2] == phone_link.AUTOFILL_START_NAME:
@@ -95,6 +104,8 @@ def make_handler(autofill_service: AutofillService, prefix: str) -> type[http.se
         def _send_redirect(self, location: str) -> None:
             self.send_response(http.HTTPStatus.SEE_OTHER)
             self.send_header('Location', location)
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Cache-Control', 'no-store')
             self.send_header('Content-Length', '0')
             self.end_headers()
 
@@ -103,6 +114,8 @@ def make_handler(autofill_service: AutofillService, prefix: str) -> type[http.se
             self.send_header('Content-Type', content_type)
             self.send_header('Content-Length', str(len(body)))
             self.send_header('Cache-Control', 'no-store')
+            self.send_header('Referrer-Policy', 'no-referrer')
+            self.send_header('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'")
             self.end_headers()
             self.wfile.write(body)
 
@@ -112,11 +125,55 @@ def make_handler(autofill_service: AutofillService, prefix: str) -> type[http.se
     return Handler
 
 
+def available_jobs(job_store: store.JobStore) -> list[models.Job]:
+    """Recheck limits when opening a link, including links from older reports."""
+    recorded = job_store.applications()
+    now = datetime.datetime.now(datetime.timezone.utc)
+    if submit_command.daily_cap_reached(recorded, now):
+        return []
+    cooled = submit_command.companies_in_cooldown(
+        [item for item in recorded if not submit_command.is_hand_over(item)], now, submit_command.LIMIT_STATUSES
+    )
+    return [
+        job for job in submit_command.assist_jobs(job_store)
+        if submit_command.normalize_company(job.company) not in cooled
+        and not submit_command.vacancy_already_applied(job, recorded)
+    ]
+
+
+def dashboard() -> str:
+    job_store = open_store()
+    try:
+        jobs = available_jobs(job_store)
+    finally:
+        job_store.close()
+    rows = []
+    for job in jobs:
+        directory = applications.files_dir(job.key)
+        if (not ats_forms.autofill_url(job) or not (directory / applications.CV_PDF_NAME).is_file()
+                or applications.load_form_plan(directory) is None or applications.load_form_fields(directory) is None):
+            continue
+        link = f'{phone_link.link_for(job.key)}/{phone_link.AUTOFILL_START_NAME}'
+        rows.append(
+            f'<li><a data-job href="{html.escape(link)}">{html.escape(job.company)} — {html.escape(job.title)}</a>'
+            f'<small>{html.escape(job.source)} · {html.escape(job.location)}</small></li>'
+        )
+    heading = f'<h1>Pending applications ({len(rows)})</h1>'
+    if not rows:
+        return heading + '<p>No applications are ready within your current limits.</p>'
+    return (
+        heading + '<p>Review the highlighted fields, complete verification and submit each application. '
+        'The queue opens the next form after confirmation. Close the tab to stop.</p>'
+        '<button id="start-queue" hidden>Start queue</button><p id="queue-help">Open a job or load the Chrome extension to start the queue.</p>'
+        '<ol>' + ''.join(rows) + '</ol>'
+    )
+
+
 def find_assist_job(job_key: str) -> models.Job | None:
     """Look the job up in the list for assisted apply; the store is opened per call, as it is bound to its thread."""
     job_store = store.JobStore(path=settings.DB_PATH)
     try:
-        return next((job for job in submit_command.assist_jobs(job_store=job_store) if job.key == job_key), None)
+        return next((job for job in available_jobs(job_store) if job.key == job_key), None)
     finally:
         job_store.close()
 

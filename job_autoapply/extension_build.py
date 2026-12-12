@@ -5,7 +5,7 @@ import urllib.parse
 from . import ats_forms, form_browser, form_mapper, form_reader, phone_link
 
 EXTENSION_NAME = "Job autoapply autofill"
-EXTENSION_VERSION = '1.0'
+EXTENSION_VERSION = '1.1'
 DEFAULT_OUT_DIR = pathlib.Path('extension')
 TEMPLATES_DIR = pathlib.Path(__file__).parent / 'extension_templates'
 MANIFEST_NAME = 'manifest.json'
@@ -23,16 +23,22 @@ def _server_match_pattern(base_url: str) -> str:
 
 
 def build_manifest(base_url: str) -> dict:
-    """Describe the extension: the content script runs on the captcha form hosts only, the server is only fetched."""
+    """Run on supported career hosts and the owner's signed dashboard."""
     form_patterns = [_match_pattern(host=host) for host in ats_forms.AUTOFILL_HOSTS]
     form_patterns.extend(_match_pattern(host=f'*{suffix}') for suffix in ats_forms.AUTOFILL_SUFFIXES)
+    server = _server_match_pattern(base_url)
+    dashboard = server.removesuffix('/*') + urllib.parse.urlsplit(base_url).path.rstrip('/') + '/queue/*'
     return {
         'manifest_version': 3,
         'name': EXTENSION_NAME,
         'version': EXTENSION_VERSION,
         'description': "Fills a job application form with the answers prepared on the server. The person solves the captcha and presses Submit.",
-        'host_permissions': [*form_patterns, _server_match_pattern(base_url=base_url)],
-        'content_scripts': [{'matches': form_patterns, 'js': [CONTENT_NAME], 'run_at': 'document_idle'}],
+        'host_permissions': [*form_patterns, server],
+        'permissions': ['storage'],
+        'content_scripts': [
+            {'matches': form_patterns, 'js': [CONTENT_NAME], 'run_at': 'document_idle'},
+            {'matches': [dashboard], 'js': [CONTENT_NAME], 'run_at': 'document_idle'},
+        ],
         'background': {'service_worker': BACKGROUND_NAME},
     }
 

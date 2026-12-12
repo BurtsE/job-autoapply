@@ -138,8 +138,10 @@ def _render(summary: run_command.RunSummary, run_stats: stats.Stats, line_limit:
     sent = [item for item in summary.applications if item.status == models.ApplicationStatus.SENT]
     filled = [item for item in summary.applications if item.status == models.ApplicationStatus.FILLED]
     applied = sent or filled
+    queue = phone_link.queue_link()
     sections = [
         _headline(summary=summary, sent_count=len(sent), filled_count=len(filled)),
+        f'<a href="{html.escape(queue)}">Pending applications</a>' if queue else '',
         _list_section(
             title='Sent' if sent else 'Filled',
             lines=[_job_line(company=item.company, title=item.title, url=item.apply_url) for item in applied],

@@ -76,7 +76,8 @@ class Autofill:
             try:
                 if self._is_already_sent(job_store=job_store, job_key=job_key):
                     return True
-                job = self.find_job(job_key)
+                # An already-open tab can confirm a send even if another job just reached the cap.
+                job = next((item for item in submit_command.assist_jobs(job_store) if item.key == job_key), None)
                 if job is None:
                     return False
                 submit_command.record_sent_by_person(job=job, job_store=job_store)

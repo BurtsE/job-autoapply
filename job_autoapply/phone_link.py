@@ -2,6 +2,7 @@ import base64
 import binascii
 import hashlib
 import hmac
+import time
 import urllib.parse
 
 from . import settings
@@ -10,6 +11,24 @@ SIGNATURE_LENGTH = 32
 AUTOFILL_FRAGMENT_KEY = 'autoapply'
 FILL_DATA_NAME = 'fill.json'
 AUTOFILL_START_NAME = 'go'
+QUEUE_LIFETIME = 24 * 60 * 60
+
+
+def queue_link() -> str | None:
+    """Give the owner a short-lived dashboard link, separate from any one job's permission."""
+    if not is_enabled():
+        return None
+    expires = int(time.time()) + QUEUE_LIFETIME
+    signature = _signature(f'queue\0{expires}')
+    return f"{settings.PHONE_ASSIST_BASE_URL.rstrip('/')}/queue/{expires}/{signature}"
+
+
+def valid_queue_link(expires: str, signature: str) -> bool:
+    return (
+        is_enabled() and len(expires) <= 12 and expires.isascii() and expires.isdecimal()
+        and int(expires) > time.time()
+        and hmac.compare_digest(signature.encode(), _signature(f'queue\0{expires}').encode())
+    )
 
 
 def _signature(job_key: str) -> str:

@@ -21,7 +21,7 @@ class FormServer:
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_GET(self) -> None:
                 outer.gets.append(self.path)
-                name = self.path.lstrip('/')
+                name = self.path.partition('?')[0].lstrip('/')
                 path = FORMS_DIR / name
                 body = path.read_bytes() if path.is_file() else b'<html><body></body></html>'
                 self._answer(body=body)

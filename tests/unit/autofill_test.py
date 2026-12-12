@@ -3,6 +3,7 @@ import http.server
 import json
 import threading
 
+import attr
 import httpx
 import pytest
 
@@ -102,6 +103,31 @@ def _sent_applications() -> list[models.Application]:
         return [item for item in job_store.applications() if item.status == models.ApplicationStatus.SENT]
     finally:
         job_store.close()
+
+
+def test_queue_is_private_escaped_and_expires(server, monkeypatch):
+    _hand_over(attr.evolve(JOB, title='<script>alert(1)</script>'))
+    path = phone_link.queue_link().removeprefix('https://example.org')
+    response = httpx.get(server + path)
+    assert '&lt;script&gt;' in response.text and '<script>' not in response.text
+    assert response.headers['referrer-policy'] == 'no-referrer'
+    assert httpx.get(server + path + 'x').status_code == 404
+    assert httpx.get(server + _link_path(JOB) + '/queue').status_code == 404
+    monkeypatch.setattr(phone_link.time, 'time', lambda: 9999999999)
+    assert httpx.get(server + path).status_code == 404
+
+
+def test_queue_rechecks_cap_and_hides_sent_jobs(server, monkeypatch):
+    _hand_over(JOB)
+    _hand_over(OTHER_JOB)
+    url = server + phone_link.queue_link().removeprefix('https://example.org')
+    assert httpx.get(url).text.count('data-job') == 2
+    assert httpx.post(server + _link_path(JOB) + '/sent').is_success
+    remaining = httpx.get(url).text
+    assert 'Globex' not in remaining and 'Initech' in remaining
+    monkeypatch.setattr(settings, 'MAX_APPLICATIONS_PER_DAY', 1)
+    assert 'data-job' not in httpx.get(url).text
+    assert httpx.get(server + _link_path(OTHER_JOB) + '/go').status_code == 404
 
 
 def test_fill_data_has_only_the_planned_actions_with_labels_and_both_files(server):
