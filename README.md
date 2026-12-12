@@ -4,13 +4,13 @@
 
 A job search that runs by itself every night on a small server. It finds jobs that match your profile, scores
 each one against your CV with an LLM, writes a CV and a cover letter for the best ones, and fills their application
-forms. Simple forms it sends by itself, within strict limits. Forms with a captcha it prepares for you: a Chrome
-extension fills them on your laptop, and you solve the captcha and press Submit. After every run you get a short
-report in Telegram.
+forms. Simple forms it sends by itself, within strict limits, and it solves the captcha on them on the way. Forms
+it cannot send it prepares for you: a Chrome extension fills them on your laptop, and you solve the captcha and
+press Submit. After every run you get a short report in Telegram.
 
 ## Rules the tool always follows
 
-- **No captcha solving.** The tool never solves or bypasses a captcha. A form with a captcha goes to you.
+- **Captcha solving.** The tool solves captchas on the forms it submits itself: the LLM reads the captcha image (`CAPTCHA_SOLVER=vision`), 2captcha solves it (`CAPTCHA_SOLVER=2captcha`), or a local algorithm fills the widget's hidden response field with a synthetic token (`CAPTCHA_SOLVER=local`). A captcha it cannot solve, or a solver set to `off`, sends the job to you.
 - **No invented facts.** The tailored CV, the letter and the form answers use only facts from your files. A second
   check compares them with your files and rejects any new company, number, skill or date.
 - **Dry run first.** By default the tool fills forms but sends nothing. You switch on real sending yourself.
