@@ -115,6 +115,7 @@ def test_fill_data_has_only_the_planned_actions_with_labels_and_both_files(serve
     # then
     assert response.status_code == 200
     assert response.json() == {
+        'form_url': 'https://jobs.ashbyhq.com/globex/1/application',
         'actions': [
             {'field_id': 'f0', 'label': 'Full name *', 'action': 'fill', 'value': 'Jane Doe'},
             {'field_id': 'f1', 'label': 'Resume', 'action': 'upload_cv', 'value': ''},

@@ -4,7 +4,7 @@ import pathlib
 
 import pytest
 
-from job_autoapply import applications, form_browser, form_mapper, form_reader, llm, models, run_command, run_deadline, settings, store, submit_command
+from job_autoapply import applications, form_browser, form_mapper, form_reader, llm, models, phone_link, report, run_command, run_deadline, settings, stats, store, submit_command
 
 FIELDS = [
     form_reader.FormField(field_id='f0', label='First name', kind=form_reader.FieldKind.TEXT, required=True),
@@ -1373,6 +1373,28 @@ def test_assist_jobs_are_prepared_non_auto_jobs_and_form_jobs_stopped_by_a_captc
 
     # then
     assert [job.key for job in jobs] == [ashby.key, captcha.key]
+
+
+@pytest.mark.parametrize('before', [True, False])
+def test_unexpected_challenge_generates_one_autofill_link_in_telegram(
+    before, add_prepared_job, make_opener, make_profile, make_fake_form_llm, job_store, monkeypatch
+):
+    monkeypatch.setattr(settings, 'SUBMIT_MODE', models.SubmitMode.AUTO)
+    monkeypatch.setattr(settings, 'PHONE_ASSIST_BASE_URL', 'https://assist.test')
+    monkeypatch.setattr(settings, 'PHONE_ASSIST_SECRET', 'test-key')
+    job = add_prepared_job()
+    (applications.files_dir(job.key) / applications.CV_PDF_NAME).write_bytes(b'%PDF')
+    summary = run_command.RunSummary()
+    run_command.submit_jobs(
+        profile=make_profile(), cv_text='Jane', answers_text='', form_answers_text='first_name: Jane',
+        job_store=job_store, llm_client=make_fake_form_llm(actions=FILL_ALL),
+        form_opener=make_opener(captcha_before=before, outcome=form_browser.SubmitOutcome.CAPTCHA),
+        summary=summary, deadline=run_deadline.RunDeadline(seconds=30),
+    )
+    message = report.build_message(summary, stats.compute(job_store.applications(), datetime.datetime.now(datetime.UTC)))
+    assert message.count(f'{phone_link.link_for(job.key)}/go') == 1
+    assert '1 to apply by hand' in message and 'failed' not in message
+    assert not summary.manual
 
 
 def test_submit_stage_of_a_run_lists_an_old_prepared_captcha_job_as_a_hand_over_and_not_as_a_failure(

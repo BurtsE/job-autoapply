@@ -692,10 +692,15 @@ def submit_jobs(
     summary.daily_cap_reached = settings.SUBMIT_MODE == models.SubmitMode.AUTO and submit_command.daily_cap_reached(
         sent_applications=job_store.applications(), now=datetime.datetime.now(tz=datetime.timezone.utc)
     )
+    waiting = {job.key: job for job in job_store.with_status(statuses=[models.JobStatus.MANUAL])}
     for application in summary.applications:
-        if submit_command.is_hand_over(application=application):
+        if application.reason == submit_command.CAPTCHA_REASON:
+            job = waiting.get(application.job_key)
+            signed_link = None
+            if job and ats_forms.autofill_url(job=job):
+                signed_link = signed_link_of_prepared_job(job_key=application.job_key)
             summary.hand_overs.append(
-                manual_job_of(application=application, signed_link=signed_link_of_prepared_job(job_key=application.job_key))
+                manual_job_of(application=application, signed_link=signed_link)
             )
         elif application.status in WAITING_STATUSES:
             summary.manual.append(manual_job_of(application=application))

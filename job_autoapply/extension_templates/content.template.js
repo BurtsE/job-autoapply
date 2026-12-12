@@ -354,6 +354,15 @@
       showBanner('Autofill: cannot load the answers (' + answer.error + ').', null);
       return;
     }
+    // A tab may have navigated to another vacancy on the same career site.
+    const expected = new URL(answer.data.form_url);
+    const here = new URL(pageUrl());
+    if (expected.origin !== here.origin ||
+        expected.pathname.replace(/\/$/, '') !== here.pathname.replace(/\/$/, '') ||
+        [...expected.searchParams].some(([key, value]) => here.searchParams.get(key) !== value)) {
+      showBanner('Autofill: this link belongs to a different form.', null);
+      return;
+    }
     await fillForm(answer.data, fillUrl);
   };
 

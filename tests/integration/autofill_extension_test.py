@@ -42,6 +42,7 @@ class Extension:
         return {'ok': True, 'data': self._payload} if message['type'] == 'fetch-fill' else {'ok': True}
 
     def open(self, url: str, with_fragment: bool = True) -> None:
+        self._payload.setdefault('form_url', url)
         self.page.goto(f'{url}#autoapply={FILL_URL}' if with_fragment else url)
         self.inject()
 
@@ -71,6 +72,14 @@ def page():
 
 def _make_extension(page: sync_api.Page, actions: list[dict]) -> Extension:
     return Extension(page=page, payload=_payload(actions=actions))
+
+
+def test_signed_link_cannot_fill_a_different_job_in_the_same_tab(page, form_server):
+    extension = _make_extension(page, [_action('f0', 'First Name', 'fill', 'Jane')])
+    extension._payload['form_url'] = form_server.url('greenhouse_like.html?token=1')
+    extension.open(form_server.url('greenhouse_like.html'))
+    extension.wait_for_banner_text('different form')
+    assert page.input_value('#first_name') == ''
 
 
 def test_greenhouse_like_form_is_filled_and_the_banner_lists_the_required_field_left_for_the_person(page, form_server):

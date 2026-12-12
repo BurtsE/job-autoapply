@@ -14,7 +14,7 @@ FORM_SOURCES = (
     models.SourceKind.BREEZY,
 )
 
-# Sources whose forms show a captcha; the autofill extension runs on their form pages
+# Sources whose forms regularly show a captcha
 CAPTCHA_SOURCES = (
     models.SourceKind.ASHBY,
     models.SourceKind.LEVER,
@@ -29,6 +29,26 @@ MANATAL_FORM_HOST = 'www.careers-page.com'
 MANATAL_APPLY_SEGMENT = 'apply'
 PINPOINT_FORM_SEGMENTS = ['applications', 'new']
 BREEZY_APPLY_SEGMENT = 'apply'
+
+AUTOFILL_HOSTS = (
+    boards.ASHBY_HOST, boards.LEVER_HOST, boards.LEVER_EU_HOST, boards.WORKABLE_FORM_HOST,
+    *sorted(boards.GREENHOUSE_HOSTS), MANATAL_FORM_HOST,
+)
+AUTOFILL_SUFFIXES = (
+    boards.TEAMTAILOR_HOST_SUFFIX, boards.FACTORIAL_HOST_SUFFIX, boards.PINPOINT_HOST_SUFFIX, boards.BREEZY_HOST_SUFFIX,
+)
+
+
+def autofill_url(job: models.Job) -> str | None:
+    """Only send signed fill addresses to HTTPS forms covered by the extension."""
+    url = form_url(job=job)
+    if not url:
+        return None
+    parsed = urllib.parse.urlsplit(url)
+    host = parsed.hostname
+    if parsed.scheme != 'https' or not host or parsed.netloc.lower() != host:
+        return None
+    return url if host in AUTOFILL_HOSTS or host.endswith(AUTOFILL_SUFFIXES) else None
 
 
 def _path_parts(parsed: urllib.parse.SplitResult) -> list[str]:

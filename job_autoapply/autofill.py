@@ -55,14 +55,18 @@ class Autofill:
     def fill_payload(self, job_key: str) -> dict | None:
         """Return the data for the extension, or None when the job is not a handed-over job with its plan and files."""
         job = self.find_job(job_key)
-        return build_payload(job=job) if job is not None else None
+        url = ats_forms.autofill_url(job=job) if job else None
+        payload = build_payload(job=job) if url else None
+        return {**payload, 'form_url': url} if payload is not None else None
 
     def form_link(self, job_key: str) -> str | None:
         """Return the form link with the address of the fill data, or None when the job is not handed over."""
         job = self.find_job(job_key)
         if job is None:
             return None
-        page_url = ats_forms.form_url(job=job) or job.apply_url
+        page_url = ats_forms.autofill_url(job=job)
+        if page_url is None:
+            return None
         return phone_link.autofill_link(apply_url=page_url, signed_link=phone_link.link_for(job_key=job.key))
 
     def record_sent(self, job_key: str) -> bool:

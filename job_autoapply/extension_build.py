@@ -2,14 +2,12 @@ import json
 import pathlib
 import urllib.parse
 
-from . import boards, form_browser, form_mapper, form_reader, phone_link
+from . import ats_forms, form_browser, form_mapper, form_reader, phone_link
 
 EXTENSION_NAME = "Job autoapply autofill"
 EXTENSION_VERSION = '1.0'
 DEFAULT_OUT_DIR = pathlib.Path('extension')
 TEMPLATES_DIR = pathlib.Path(__file__).parent / 'extension_templates'
-# The career sites whose forms show a captcha, so a person sends them
-CAPTCHA_FORM_HOSTS = (boards.ASHBY_HOST, boards.LEVER_HOST, boards.LEVER_EU_HOST, boards.WORKABLE_FORM_HOST)
 MANIFEST_NAME = 'manifest.json'
 BACKGROUND_NAME = 'background.js'
 CONTENT_NAME = 'content.js'
@@ -26,7 +24,8 @@ def _server_match_pattern(base_url: str) -> str:
 
 def build_manifest(base_url: str) -> dict:
     """Describe the extension: the content script runs on the captcha form hosts only, the server is only fetched."""
-    form_patterns = [_match_pattern(host=host) for host in CAPTCHA_FORM_HOSTS]
+    form_patterns = [_match_pattern(host=host) for host in ats_forms.AUTOFILL_HOSTS]
+    form_patterns.extend(_match_pattern(host=f'*{suffix}') for suffix in ats_forms.AUTOFILL_SUFFIXES)
     return {
         'manifest_version': 3,
         'name': EXTENSION_NAME,
@@ -65,7 +64,7 @@ def build_content_script() -> str:
 def build_background_script(base_url: str) -> str:
     return _fill_template(
         template=(TEMPLATES_DIR / 'background.template.js').read_text(encoding='utf-8'),
-        values={'__ALLOWED_HOST__': json.dumps(urllib.parse.urlsplit(base_url).netloc)},
+        values={'__SERVER_BASE__': json.dumps(base_url.rstrip('/'))},
     )
 
 

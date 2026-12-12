@@ -82,7 +82,8 @@ def _nothing_sent_reason(summary: run_command.RunSummary) -> str:
 def _failed_form_count(summary: run_command.RunSummary) -> int:
     """Count the forms that were tried and not sent: a refusal, a captcha, an error or no confirmation."""
     failed_statuses = (models.ApplicationStatus.FAILED, models.ApplicationStatus.UNCONFIRMED)
-    return sum(application.status in failed_statuses for application in summary.applications)
+    handed_over = {item.job_key for item in summary.hand_overs}
+    return sum(item.status in failed_statuses and item.job_key not in handed_over for item in summary.applications)
 
 
 def _extra_counts(summary: run_command.RunSummary) -> list[str]:

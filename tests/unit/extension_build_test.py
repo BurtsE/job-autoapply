@@ -3,7 +3,7 @@ import json
 import pytest
 
 from job_autoapply import __main__ as main_module
-from job_autoapply import boards, extension_build, form_browser, form_mapper, form_reader
+from job_autoapply import extension_build, form_browser, form_mapper, form_reader
 
 BASE_URL = 'https://autofill.example.org/apply'
 FORM_HOST_PATTERNS = [
@@ -11,6 +11,14 @@ FORM_HOST_PATTERNS = [
     'https://jobs.lever.co/*',
     'https://jobs.eu.lever.co/*',
     'https://apply.workable.com/*',
+    'https://boards.greenhouse.io/*',
+    'https://job-boards.eu.greenhouse.io/*',
+    'https://job-boards.greenhouse.io/*',
+    'https://www.careers-page.com/*',
+    'https://*.teamtailor.com/*',
+    'https://*.factorial.com/*',
+    'https://*.pinpointhq.com/*',
+    'https://*.breezy.hr/*',
 ]
 
 
@@ -25,16 +33,6 @@ def test_manifest_gives_the_form_hosts_and_the_server_host_and_runs_the_page_scr
     assert manifest['host_permissions'] == [*FORM_HOST_PATTERNS, 'https://autofill.example.org/*']
     assert manifest['content_scripts'] == [{'matches': FORM_HOST_PATTERNS, 'js': ['content.js'], 'run_at': 'document_idle'}]
     assert manifest['background'] == {'service_worker': 'background.js'}
-
-
-def test_form_hosts_of_the_extension_are_the_hosts_of_the_captcha_sources():
-    """Checks that the host list follows the form hosts of the server, so a new host is added in one place."""
-    assert set(extension_build.CAPTCHA_FORM_HOSTS) == {
-        boards.ASHBY_HOST,
-        boards.LEVER_HOST,
-        boards.LEVER_EU_HOST,
-        boards.WORKABLE_FORM_HOST,
-    }
 
 
 def test_content_script_holds_the_reader_the_success_patterns_and_the_action_kinds_of_the_server():
@@ -67,7 +65,7 @@ def test_background_script_is_tied_to_the_host_of_the_base_address():
     background_script = extension_build.build_background_script(base_url=BASE_URL)
 
     # then
-    assert 'const ALLOWED_HOST = "autofill.example.org";' in background_script
+    assert BASE_URL in background_script
     assert '__' not in background_script
 
 
