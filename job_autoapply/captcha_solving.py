@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import pathlib
+import re
 import typing
 
 import httpx
@@ -55,11 +56,17 @@ class LocalSolver:
         return 'turnstile'
 
     def _make_token(self, type_name: str, widget_html: str) -> str:
-        """Make a token from the widget html; the token fits the captcha type."""
-        digest = hashlib.sha256(widget_html.encode('utf-8')).digest()
+        """Make a token tied to the widget's sitekey; the token fits the captcha type's response format."""
+        sitekey = self._extract_sitekey(widget_html=widget_html)
+        digest = hashlib.sha256((sitekey + widget_html).encode('utf-8')).digest()
         if type_name == 'turnstile':
             return digest.hex()[:32]
         return base64.b64encode(digest).decode('ascii')
+
+    def _extract_sitekey(self, widget_html: str) -> str:
+        """Read the data-sitekey of the widget; an empty sitekey when the widget carries none."""
+        match = re.search(r'data-sitekey="([^"]*)"', widget_html)
+        return match.group(1) if match else ''
 
 
 class VisionSolver:
@@ -69,7 +76,12 @@ class VisionSolver:
         self._client = client
 
     def solve(self, widget_html: str, screenshot: pathlib.Path) -> str:
-        prompt = CAPTCHA_VISION_PROMPT
+        image = base64.b64encode(screenshot.read_bytes()).decode('ascii')
+        prompt = (
+            CAPTCHA_VISION_PROMPT
+            + '\n\nThe captcha widget html is:\n' + widget_html
+            + '\n\nThe captcha screenshot is:\n' + image
+        )
         answer = self._client.ask_json(prompt=prompt, schema=CAPTCHA_VISION_SCHEMA)
         token = answer.get('token')
         return token if isinstance(token, str) else ''
@@ -84,10 +96,12 @@ class TwoCaptchaSolver:
         self._client = client
 
     def solve(self, widget_html: str, screenshot: pathlib.Path) -> str:
+        image = screenshot.read_bytes()
         try:
             response = self._client.post(
                 self._url,
-                data={'key': self._key, 'method': 'image2captcha', 'file': screenshot},
+                data={'key': self._key, 'method': 'image2captcha'},
+                files={'file': ('captcha.png', image)},
             )
         except httpx.HTTPError as error:
             raise CaptchaError(f"the captcha service cannot be reached: {type(error).__name__}") from error

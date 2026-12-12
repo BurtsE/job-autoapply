@@ -6,11 +6,10 @@ import pathlib
 import re
 import typing
 import urllib.parse
-import tempfile
 
 from playwright import sync_api
 
-from . import ats_forms, browser, captcha_solving, form_mapper, form_reader, settings
+from . import ats_forms, browser, form_mapper, form_reader, settings
 
 log = logging.getLogger(__name__)
 
@@ -24,8 +23,6 @@ CLICK_TIMEOUT_MS = 10_000
 FIELD_TIMEOUT_MS = 5_000
 OPTIONS_APPEAR_TIMEOUT_MS = 4_000
 CONFIRMATION_TIMEOUT_MS = 30_000
-CAPTCHA_RESPONSE_FIELDS = 'textarea[name=g-recaptcha-response], textarea[name=h-captcha-response], input[name=cf-turnstile-response]'
-RESUBMIT_AFTER_CAPTCHA_TIMEOUT_MS = 20_000
 # The whole text of a progress label, such as "Uploading…" or "Uploading 40%"; help text that only mentions uploading does not match
 UPLOAD_IN_PROGRESS_PATTERN = re.compile(r'^\s*uploading\s*(\.\.\.|…)?\s*(\d+\s*%)?\s*$', re.IGNORECASE)
 UPLOAD_ACTIONS = frozenset({form_mapper.FieldAction.UPLOAD_CV, form_mapper.FieldAction.UPLOAD_COVER_LETTER})
@@ -68,18 +65,6 @@ HAS_CAPTCHA_SCRIPT = """
   return (
     hasVisibleFrame || containers.some((container) => container !== null && !isBadge(container) && isVisible(container))
   );
-}
-"""
-
-# The solver reads the visible widget, so this returns its outer HTML for the token it produces.
-CAPTCHA_WIDGET_SCRIPT = """
-() => {
-  const frames = [...document.querySelectorAll('iframe')].filter(
-    (frame) => /recaptcha|hcaptcha|challenges\\.cloudflare\\.com|turnstile/i.test(frame.src || '')
-  );
-  const containers = [...document.querySelectorAll('.cf-turnstile, .h-captcha, .g-recaptcha, div[data-sitekey]')];
-  const widget = frames[0] || containers[0] || null;
-  return widget ? widget.outerHTML : '';
 }
 """
 
@@ -369,42 +354,7 @@ class PlaywrightFormSession:
             return SubmitOutcome.NO_CONFIRMATION
         except sync_api.Error as error:
             raise FormError(f"cannot wait for the result: {type(error).__name__}") from error
-        outcome = SubmitOutcome(result.json_value())
-        # Solve a captcha the tool met itself and try the form once more.
-        if outcome == SubmitOutcome.CAPTCHA and not assisted:
-            outcome = self._solve_and_resubmit(arg=arg)
-        return outcome
-
-    def _solve_and_resubmit(self, arg: dict) -> SubmitOutcome:
-        """Solve the captcha with the configured solver, fill its response field, resubmit and wait again."""
-        solver = captcha_solving.make_solver()
-        widget_html = self._page.evaluate(CAPTCHA_WIDGET_SCRIPT)
-        screenshot = pathlib.Path(tempfile.gettempdir()) / 'job-autoapply-captcha.png'
-        self.screenshot(path=screenshot)
-        try:
-            response = solver.solve(widget_html=widget_html, screenshot=screenshot)
-        except captcha_solving.CaptchaError:
-            # Unsolved: hand the job to the person as before.
-            return SubmitOutcome.CAPTCHA
-        if not response:
-            # No token: the solver is off or gave nothing, so hand the job to the person.
-            return SubmitOutcome.CAPTCHA
-        self._fill_captcha_response(response)
-        button = self._submit_button()
-        button.click(timeout=CLICK_TIMEOUT_MS)
-        try:
-            result = self._page.wait_for_function(WAIT_FOR_RESULT_SCRIPT, arg=arg, timeout=RESUBMIT_AFTER_CAPTCHA_TIMEOUT_MS)
-        except sync_api.TimeoutError:
-            return SubmitOutcome.NO_CONFIRMATION
-        except sync_api.Error as error:
-            raise FormError(f"cannot wait for the resubmit result: {type(error).__name__}") from error
         return SubmitOutcome(result.json_value())
-
-    def _fill_captcha_response(self, response: str) -> None:
-        """Write the solved token into the captcha response field so the form accepts it."""
-        with _form_errors(action='cannot fill the captcha response'):
-            field = self._page.locator(CAPTCHA_RESPONSE_FIELDS).first()
-            field.fill(value=response, timeout=FIELD_TIMEOUT_MS)
 
     def _captcha_solved(self, timeout_ms: float) -> bool:
         """Wait for the person to solve a captcha that is visible before the click; False when the time ran out."""

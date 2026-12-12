@@ -39,7 +39,7 @@ class FakeClient:
     def __init__(self, responses: list[FakeResponse]):
         self._responses = list(responses)
 
-    def post(self, url: str, data: dict | None = None) -> FakeResponse:
+    def post(self, url: str, data: dict | None = None, files: dict | None = None) -> FakeResponse:
         if not self._responses:
             raise RuntimeError("the fake client ran out of responses")
         return self._responses.pop(0)
@@ -49,37 +49,45 @@ SCREENSHOT = pathlib.Path('captcha.png')
 WIDGET_HTML = '<div class="g-recaptcha"><span data-sitekey="key"></span></div>'
 
 
-def test_vision_solver_solves():
+@pytest.fixture
+def real_screenshot(tmp_path: pathlib.Path) -> pathlib.Path:
+    """A screenshot file that really exists, so the 2captcha solver can read its bytes."""
+    path = tmp_path / 'captcha.png'
+    path.write_bytes(b'\x89PNG\r\n\x1a\n' + bytes(200))
+    return path
+
+
+def test_vision_solver_solves(real_screenshot: pathlib.Path):
     """The vision solver asks the LLM with the image and takes its token."""
     solver = captcha_solving.VisionSolver(client=FakeLlm(answer={'type': 'recaptcha', 'token': 'token-1'}))
-    token = solver.solve(widget_html=WIDGET_HTML, screenshot=SCREENSHOT)
+    token = solver.solve(widget_html=WIDGET_HTML, screenshot=real_screenshot)
     assert token == 'token-1'
 
 
-def test_vision_solver_stays_captcha():
+def test_vision_solver_stays_captcha(real_screenshot: pathlib.Path):
     """The vision solver gives no token when the LLM has none, so the captcha goes to a person."""
     solver = captcha_solving.VisionSolver(client=FakeLlm(answer={'type': 'recaptcha', 'token': ''}))
-    token = solver.solve(widget_html=WIDGET_HTML, screenshot=SCREENSHOT)
+    token = solver.solve(widget_html=WIDGET_HTML, screenshot=real_screenshot)
     assert token == ''
 
 
-def test_2captcha_solver_solves():
+def test_2captcha_solver_solves(real_screenshot: pathlib.Path):
     """The 2captcha solver posts the image, polls the token, and takes it."""
     solver = captcha_solving.TwoCaptchaSolver(
         api_key='key', base_url='https://captcha.services', client=FakeClient(responses=[FakeResponse(text='task-1', status=200), FakeResponse(text='token-1', status=200)])
     )
-    token = solver.solve(widget_html=WIDGET_HTML, screenshot=SCREENSHOT)
+    token = solver.solve(widget_html=WIDGET_HTML, screenshot=real_screenshot)
     assert token == 'token-1'
 
 
-def test_2captcha_solver_stays_captcha():
+def test_2captcha_solver_stays_captcha(real_screenshot: pathlib.Path):
     """The 2captcha solver gives up after the max attempts of polling and returns no token."""
     solver = captcha_solving.TwoCaptchaSolver(
         api_key='key',
         base_url='https://captcha.services',
         client=FakeClient(responses=[FakeResponse(text='task-1', status=200), FakeResponse(text='0', status=200), FakeResponse(text='0', status=200), FakeResponse(text='0', status=200)]),
     )
-    token = solver.solve(widget_html=WIDGET_HTML, screenshot=SCREENSHOT)
+    token = solver.solve(widget_html=WIDGET_HTML, screenshot=real_screenshot)
     assert token == ''
 
 
